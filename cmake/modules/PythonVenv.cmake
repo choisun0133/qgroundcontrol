@@ -62,10 +62,16 @@ macro(_qgc_pin_python _py)
 endmacro()
 
 if(DEFINED CACHE{Python3_EXECUTABLE})
-    if(EXISTS "${_qgc_venv_python}" AND "${Python3_EXECUTABLE}" STREQUAL "${_qgc_venv_python}")
+    # CI passes -DPython3_EXECUTABLE with Windows backslashes; compare normalized paths, or the
+    # match fails, Python_EXECUTABLE stays unset and mavlink's find_package(Python) picks the newest
+    # system Python (3.15 on the runner, where pymavlink's lxml has no wheel and fails to build).
+    file(TO_CMAKE_PATH "${Python3_EXECUTABLE}" _qgc_given_python)
+    if(EXISTS "${_qgc_venv_python}" AND "${_qgc_given_python}" STREQUAL "${_qgc_venv_python}")
         _qgc_check_venv_pip("${_qgc_venv_python}")
         _qgc_sync_venv_if_stale("${_qgc_venv_python}")
         _qgc_pin_python("${_qgc_venv_python}")
+    elseif(NOT DEFINED CACHE{Python_EXECUTABLE} AND EXISTS "${_qgc_given_python}")
+        set(Python_EXECUTABLE "${_qgc_given_python}" CACHE FILEPATH "Python interpreter (same as Python3_EXECUTABLE)" FORCE)
     endif()
     return()
 endif()
