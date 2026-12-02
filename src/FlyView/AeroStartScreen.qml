@@ -35,6 +35,8 @@ Rectangle {
     Connections {
         target: QGroundControl.multiVehicleManager
         function onVehicleAdded(vehicle) {
+            control._connecting = false
+            connectTimeout.stop()
             globals.aeroStartScreenOpen = false
         }
     }
@@ -189,7 +191,8 @@ Rectangle {
         id:         connectTimeout
         interval:   15000
         onTriggered: {
-            if (!control._activeVehicle) {
+            // No vehicle came in for this attempt (also when another vehicle is already connected)
+            if (control._connecting) {
                 control._connecting = false
                 control._errorText = qsTr("기체 응답이 없습니다. 전원, 안테나, 주소/포트를 확인해 주세요.")
             }
@@ -322,10 +325,23 @@ Rectangle {
                                     }
                                     // Mark the vehicle's saved links as explicitly disconnected, so an
                                     // auto-connect link is not brought straight back by the reconnect timer
+                                    // (links another vehicle also uses are left up; closeVehicle only drops this one)
                                     var names = vehicle.vehicleLinkManager.linkNames
+                                    var vehicles = QGroundControl.multiVehicleManager.vehicles
                                     for (var i = 0; i < control._linkConfigs.count; i++) {
                                         var cfg = control._linkConfigs.get(i)
-                                        if (cfg && cfg.link && names.indexOf(cfg.name) >= 0) {
+                                        if (!cfg || !cfg.link || names.indexOf(cfg.name) < 0) {
+                                            continue
+                                        }
+                                        var shared = false
+                                        for (var v = 0; v < vehicles.count; v++) {
+                                            var other = vehicles.get(v)
+                                            if (other && other !== vehicle && other.vehicleLinkManager.linkNames.indexOf(cfg.name) >= 0) {
+                                                shared = true
+                                                break
+                                            }
+                                        }
+                                        if (!shared) {
                                             control._linkManager.disconnectLinkConfiguration(cfg)
                                         }
                                     }
