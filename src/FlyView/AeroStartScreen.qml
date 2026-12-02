@@ -44,9 +44,26 @@ Rectangle {
             return
         }
         var edited = _linkManager.startConfigurationEditing(cfg)
-        edited.autoConnect = on
-        if (edited.linkType === LinkConfiguration.TypeUdp && !on) {
-            edited.localPort = 0
+        if (edited.linkType === LinkConfiguration.TypeUdp) {
+            // UDPConfiguration::setAutoConnect also rewrites the local port (14550) and the global
+            // target host; only the auto-connect flag should change here, so put both back.
+            var port = edited.localPort
+            var hosts = edited.hostList.slice()
+            edited.autoConnect = on
+            edited.localPort = port
+            var now = edited.hostList.slice()
+            for (var i = 0; i < now.length; i++) {
+                if (hosts.indexOf(now[i]) < 0) {
+                    edited.removeHost(now[i])
+                }
+            }
+            for (var j = 0; j < hosts.length; j++) {
+                if (edited.hostList.indexOf(hosts[j]) < 0) {
+                    edited.addHost(hosts[j])
+                }
+            }
+        } else {
+            edited.autoConnect = on
         }
         _linkManager.endConfigurationEditing(cfg, edited)
     }
@@ -300,9 +317,19 @@ Rectangle {
                                 enabled:    !!control._activeVehicle && !control._activeVehicle.armed
                                 onClicked: {
                                     var vehicle = control._activeVehicle
-                                    if (vehicle && !vehicle.armed) {
-                                        vehicle.closeVehicle()
+                                    if (!vehicle || vehicle.armed) {
+                                        return
                                     }
+                                    // Mark the vehicle's saved links as explicitly disconnected, so an
+                                    // auto-connect link is not brought straight back by the reconnect timer
+                                    var names = vehicle.vehicleLinkManager.linkNames
+                                    for (var i = 0; i < control._linkConfigs.count; i++) {
+                                        var cfg = control._linkConfigs.get(i)
+                                        if (cfg && cfg.link && names.indexOf(cfg.name) >= 0) {
+                                            control._linkManager.disconnectLinkConfiguration(cfg)
+                                        }
+                                    }
+                                    vehicle.closeVehicle()
                                 }
                             }
                         }
