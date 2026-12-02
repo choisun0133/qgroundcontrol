@@ -76,6 +76,7 @@ ToolIndicatorPage {
             Repeater {
                 // Operator (user) edition: no vehicle setup / parameter editing
                 model: [
+                    { label: qsTr("연결 화면"), sub: qsTr("다른 기체 연결 · 연결 끊기 · 자동 연결 설정"), icon: "/qmlimages/Connect.svg", action: "start" },
                     { label: qsTr("기체 설정"), sub: qsTr("센서 보정 · 비행 모드 · 안전 · 파라미터"), icon: "/res/GearWithPaperPlane.svg", action: "setup" },
                     { label: qsTr("분석 도구"), sub: qsTr("비행 로그 · 지오태그 · MAVLink 점검"),     icon: "/qmlimages/Analyze.svg",      action: "analyze" },
                     { label: qsTr("앱 설정"),   sub: qsTr("화면 · 지도 · 영상 · 단위 · 언어"),       icon: "/qmlimages/Gears.svg",        action: "settings" },
@@ -125,6 +126,7 @@ ToolIndicatorPage {
                         cursorShape:    Qt.PointingHandCursor
                         onClicked: {
                             switch (modelData.action) {
+                            case "start":    menuLayout._open(function() { mainWindow.showFlyView(); globals.aeroStartScreenOpen = true }); break
                             case "setup":    menuLayout._open(mainWindow.showVehicleConfig); break
                             case "analyze":  menuLayout._open(mainWindow.showAnalyzeTool); break
                             case "settings": menuLayout._open(function() { mainWindow.showSettingsTool() }); break

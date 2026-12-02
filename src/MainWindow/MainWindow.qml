@@ -97,6 +97,9 @@ ApplicationWindow {
         property alias              aeroBatteryMaxVolt:             aeroBatterySettings.maxVolt
         property alias              aeroBatteryMinVolt:             aeroBatterySettings.minVolt
 
+        // AeroResearch: start (connection) screen reopened from the menu while connected
+        property bool               aeroStartScreenOpen:            false
+
         // AeroResearch: payload buttons on the fly view: "off" | "hook" (hook + winch) | "gripper"
         property alias              aeroPayloadMode:                aeroPayloadSettings.mode
         property alias              aeroPayloadHookServo:           aeroPayloadSettings.hookServo

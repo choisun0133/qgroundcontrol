@@ -27,7 +27,48 @@ Rectangle {
     readonly property real  _margin:        ScreenTools.defaultFontPixelWidth * 2
     readonly property var   _baudRates:     [ "57600", "115200", "921600" ]
 
-    visible: !_activeVehicle && !dismissed
+    // Also reopened from the menu (연결 화면) while a vehicle is connected, to switch vehicles
+    readonly property bool _reopened: globals.aeroStartScreenOpen
+    visible: (!_activeVehicle && !dismissed) || _reopened
+
+    // A vehicle coming in while the screen was reopened: back to the fly view
+    Connections {
+        target: QGroundControl.multiVehicleManager
+        function onVehicleAdded(vehicle) {
+            control._connecting = false
+            connectTimeout.stop()
+            globals.aeroStartScreenOpen = false
+        }
+    }
+
+    function _setAutoConnect(cfg, on) {
+        if (!cfg || cfg.autoConnect === on) {
+            return
+        }
+        var edited = _linkManager.startConfigurationEditing(cfg)
+        if (edited.linkType === LinkConfiguration.TypeUdp) {
+            // UDPConfiguration::setAutoConnect also rewrites the local port (14550) and the global
+            // target host; only the auto-connect flag should change here, so put both back.
+            var port = edited.localPort
+            var hosts = edited.hostList.slice()
+            edited.autoConnect = on
+            edited.localPort = port
+            var now = edited.hostList.slice()
+            for (var i = 0; i < now.length; i++) {
+                if (hosts.indexOf(now[i]) < 0) {
+                    edited.removeHost(now[i])
+                }
+            }
+            for (var j = 0; j < hosts.length; j++) {
+                if (edited.hostList.indexOf(hosts[j]) < 0) {
+                    edited.addHost(hosts[j])
+                }
+            }
+        } else {
+            edited.autoConnect = on
+        }
+        _linkManager.endConfigurationEditing(cfg, edited)
+    }
 
     on_ActiveVehicleChanged: {
         if (_activeVehicle) {
@@ -107,7 +148,9 @@ Rectangle {
                 return
             }
             if (existing.link) {
-                _linkManager.disconnectLinkConfiguration(existing)
+                // Never replace a link that is up (a vehicle may be flying on it); disconnect it first
+                _errorText = qsTr("'%1' 연결이 사용 중입니다. 먼저 연결을 끊거나 다른 이름을 입력해 주세요.").arg(name)
+                return
             }
             _linkManager.removeConfiguration(existing)
         }
@@ -150,7 +193,8 @@ Rectangle {
         id:         connectTimeout
         interval:   15000
         onTriggered: {
-            if (!control._activeVehicle) {
+            // No vehicle came in for this attempt (also when another vehicle is already connected)
+            if (control._connecting) {
                 control._connecting = false
                 control._errorText = qsTr("기체 응답이 없습니다. 전원, 안테나, 주소/포트를 확인해 주세요.")
             }
@@ -239,6 +283,75 @@ Rectangle {
                     y:          control._margin
                     width:      parent.width - control._margin * 2
                     spacing:    ScreenTools.defaultFontPixelHeight * 0.8
+
+                    // Reopened while connected: current vehicle, disconnect / close
+                    Rectangle {
+                        Layout.fillWidth:       true
+                        visible:                !!control._activeVehicle
+                        Layout.preferredHeight: currentRow.implicitHeight + ScreenTools.defaultFontPixelWidth * 1.4
+                        radius:                 ScreenTools.defaultFontPixelWidth * 0.6
+                        color:                  Qt.rgba(0.24, 0.86, 0.52, 0.10)
+                        border.color:           control._okColor
+
+                        RowLayout {
+                            id:                     currentRow
+                            anchors.left:           parent.left
+                            anchors.right:          parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.margins:        ScreenTools.defaultFontPixelWidth
+                            spacing:                ScreenTools.defaultFontPixelWidth
+
+                            ColumnLayout {
+                                Layout.fillWidth:   true
+                                spacing:            0
+                                QGCLabel {
+                                    text:       qsTr("지금 연결된 기체")
+                                    font.bold:  true
+                                }
+                                QGCLabel {
+                                    Layout.fillWidth:   true
+                                    text:               control._activeVehicle ? control._activeVehicle.vehicleLinkManager.primaryLinkName
+                                                                                 + (control._activeVehicle.armed ? qsTr(" · 시동 중") : "") : ""
+                                    color:              "#9BA1A6"
+                                    elide:              Text.ElideRight
+                                }
+                            }
+                            QGCButton {
+                                text:       qsTr("연결 끊기")
+                                // Never drop the link of an armed vehicle from here
+                                enabled:    !!control._activeVehicle && !control._activeVehicle.armed
+                                onClicked: {
+                                    var vehicle = control._activeVehicle
+                                    if (!vehicle || vehicle.armed) {
+                                        return
+                                    }
+                                    // Mark the vehicle's saved links as explicitly disconnected, so an
+                                    // auto-connect link is not brought straight back by the reconnect timer
+                                    // (links another vehicle also uses are left up; closeVehicle only drops this one)
+                                    var names = vehicle.vehicleLinkManager.linkNames
+                                    var vehicles = QGroundControl.multiVehicleManager.vehicles
+                                    for (var i = 0; i < control._linkConfigs.count; i++) {
+                                        var cfg = control._linkConfigs.get(i)
+                                        if (!cfg || !cfg.link || names.indexOf(cfg.name) < 0) {
+                                            continue
+                                        }
+                                        var shared = false
+                                        for (var v = 0; v < vehicles.count; v++) {
+                                            var other = vehicles.get(v)
+                                            if (other && other !== vehicle && other.vehicleLinkManager.linkNames.indexOf(cfg.name) >= 0) {
+                                                shared = true
+                                                break
+                                            }
+                                        }
+                                        if (!shared) {
+                                            control._linkManager.disconnectLinkConfiguration(cfg)
+                                        }
+                                    }
+                                    vehicle.closeVehicle()
+                                }
+                            }
+                        }
+                    }
 
                     QGCLabel {
                         text:           qsTr("기체 연결")
@@ -389,7 +502,7 @@ Rectangle {
                         id:         autoConnectCheck
                         visible:    control._mode !== 0
                         text:       qsTr("다음 실행 때 이 설정으로 자동 연결")
-                        checked:    true
+                        checked:    false
                     }
 
                     RowLayout {
@@ -408,9 +521,12 @@ Rectangle {
                             onClicked:          control._connect()
                         }
                         QGCButton {
-                            text:           qsTr("연결 없이 시작")
+                            text:           control._activeVehicle ? qsTr("닫기") : qsTr("연결 없이 시작")
                             heightFactor:   0.9
-                            onClicked:      control.dismissed = true
+                            onClicked: {
+                                control.dismissed = true
+                                globals.aeroStartScreenOpen = false
+                            }
                         }
                     }
 
@@ -428,11 +544,33 @@ Rectangle {
                         Repeater {
                             model: control._linkConfigs
 
-                            QGCButton {
-                                text:       object.name + (object.link ? qsTr(" (연결됨)") : "")
-                                visible:    !object.dynamic
-                                enabled:    !control._connecting
-                                onClicked:  control._connectConfig(object)
+                            // Saved connection + its "auto-connect at start" switch
+                            Rectangle {
+                                visible:        !object.dynamic
+                                width:          savedRow.implicitWidth + ScreenTools.defaultFontPixelWidth
+                                height:         savedRow.implicitHeight + ScreenTools.defaultFontPixelWidth * 0.6
+                                radius:         ScreenTools.defaultFontPixelWidth * 0.6
+                                color:          Qt.rgba(1, 1, 1, 0.04)
+                                border.color:   Qt.rgba(1, 1, 1, 0.12)
+
+                                Row {
+                                    id:                 savedRow
+                                    anchors.centerIn:   parent
+                                    spacing:            ScreenTools.defaultFontPixelWidth * 0.6
+
+                                    QGCButton {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text:       object.name + (object.link ? qsTr(" (연결됨)") : "")
+                                        enabled:    !control._connecting && !object.link
+                                        onClicked:  control._connectConfig(object)
+                                    }
+                                    QGCCheckBox {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text:       qsTr("자동 연결")
+                                        checked:    object.autoConnect
+                                        onClicked:  control._setAutoConnect(object, checked)
+                                    }
+                                }
                             }
                         }
                     }
