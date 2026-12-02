@@ -148,7 +148,9 @@ Rectangle {
                 return
             }
             if (existing.link) {
-                _linkManager.disconnectLinkConfiguration(existing)
+                // Never replace a link that is up (a vehicle may be flying on it); disconnect it first
+                _errorText = qsTr("'%1' 연결이 사용 중입니다. 먼저 연결을 끊거나 다른 이름을 입력해 주세요.").arg(name)
+                return
             }
             _linkManager.removeConfiguration(existing)
         }
