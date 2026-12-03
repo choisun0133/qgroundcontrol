@@ -18,6 +18,8 @@ qt_add_qml_module(FlyViewModule
         AeroGuidedActionStartMission.qml
         AeroHealthPanel.qml
         AeroProximityPanel.qml
+        AeroCompactHud.qml
+        AeroHorizon.qml
         AeroInstrumentPanel.qml
         AeroManualControlAction.qml
         AeroKeyboardControl.qml
