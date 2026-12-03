@@ -9,12 +9,12 @@ import QGroundControl.Controls
 // pitch ladder and roll scale, altitude tape with climb-rate bar, heading strip and summary chips.
 Rectangle {
     id:             control
-    implicitWidth:  _collapsed ? collapsedPill.width : _u * 30
-    implicitHeight: _collapsed ? collapsedPill.height : mainColumn.implicitHeight + _pad * 2
+    implicitWidth:  _collapsed ? collapsedPill.width : (_full ? _u * 30 : Math.max(compactHud.implicitWidth, _u * 5))
+    implicitHeight: _collapsed ? collapsedPill.height : (_full ? mainColumn.implicitHeight + _pad * 2 : compactHud.implicitHeight + _headerH)
     radius:         _u * 0.5
-    color:          _collapsed ? "transparent" : Qt.rgba(0.055, 0.059, 0.067, 0.94 * _userOpacity)
+    color:          _collapsed || !_full ? "transparent" : Qt.rgba(0.055, 0.059, 0.067, 0.94 * _userOpacity)
     border.color:   Qt.rgba(0.165, 0.176, 0.192, _userOpacity)
-    border.width:   _collapsed ? 0 : 1
+    border.width:   _collapsed || !_full ? 0 : 1
 
     // AeroResearch: user size / transparency / minimize (saved between runs)
     scale:              _collapsed ? 1 : _userScale
@@ -31,6 +31,49 @@ Rectangle {
         property real panelScale:   1.0
         property real panelOpacity: 1.0
         property bool collapsed:    false
+        property string hudStyle:   "full"      // see _styleGroups
+    }
+
+    // Instrument styles, grouped like folders in the ⚙ menu. "full" is the original panel.
+    readonly property var _styleGroups: [
+        { name: qsTr("기존"),   styles: [ { key: "full",     label: qsTr("전체 계기판") } ] },
+        { name: qsTr("간단형"), styles: [ { key: "card",     label: qsTr("숫자 카드") },
+                                          { key: "round",    label: qsTr("둥근 계기") },
+                                          { key: "strip",    label: qsTr("한 줄 띠") },
+                                          { key: "landing",  label: qsTr("착륙 집중") } ] },
+        { name: qsTr("세련형"), styles: [ { key: "hud",      label: qsTr("HUD 수평선") },
+                                          { key: "capsule",  label: qsTr("글래스 캡슐") },
+                                          { key: "droneapp", label: qsTr("드론 앱") },
+                                          { key: "minimal",  label: qsTr("미니멀") } ] },
+        { name: qsTr("실사형"), styles: [ { key: "arc",      label: qsTr("반원 아크") },
+                                          { key: "bars",     label: qsTr("세로 바") },
+                                          { key: "analog",   label: qsTr("아날로그 계기") },
+                                          { key: "ball",     label: qsTr("3D 자세구") },
+                                          { key: "glass",    label: qsTr("글래스 콕핏") } ] }
+    ]
+    function _groupOf(key) {
+        for (var g = 0; g < _styleGroups.length; g++) {
+            for (var i = 0; i < _styleGroups[g].styles.length; i++) {
+                if (_styleGroups[g].styles[i].key === key) {
+                    return g
+                }
+            }
+        }
+        return 0
+    }
+    readonly property string _style:    _groupOf(prefs.hudStyle) === 0 && prefs.hudStyle !== "full" ? "full" : prefs.hudStyle
+    readonly property bool   _full:     _style === "full"
+    readonly property real   _headerH:  _u * 1.7     // room for the buttons above a compact style
+    property int             _pickGroup: _groupOf(prefs.hudStyle)
+
+    // Low-ground warning blink, shared by the compact styles
+    property bool _blinkOn: true
+    Timer {
+        interval:       350
+        repeat:         true
+        running:        control._groundState === "danger"
+        onTriggered:    control._blinkOn = !control._blinkOn
+        onRunningChanged: if (!running) control._blinkOn = true
     }
 
     function _clampScale(s)     { return Math.max(0.6, Math.min(1.6, s)) }
@@ -189,7 +232,7 @@ Rectangle {
         width:      control.width - control._pad * 2
         spacing:    control._pad
         opacity:    control._userOpacity
-        visible:    !control._collapsed
+        visible:    !control._collapsed && control._full
 
         RowLayout {
             Layout.fillWidth:       true
@@ -523,6 +566,17 @@ Rectangle {
         }
     }
 
+    // Compact styles (all show the attitude)
+    AeroCompactHud {
+        id:             compactHud
+        anchors.right:  parent.right
+        anchors.bottom: parent.bottom
+        visible:        !control._collapsed && !control._full
+        hud:            control
+        style:          control._full ? "card" : control._style
+        opacity:        control._userOpacity
+    }
+
     // Gear button (top-right corner, always fully visible)
     Rectangle {
         id:             gearButton
@@ -676,19 +730,25 @@ Rectangle {
     // Size / transparency controls
     Rectangle {
         anchors.right:      minimizeButton.left
-        anchors.top:        parent.top
+        // Compact styles are short and sit at the screen bottom: open the menu upwards
+        anchors.top:        control._full ? parent.top : undefined
+        anchors.bottom:     control._full ? undefined : parent.top
         anchors.margins:    control._u * 0.15
-        width:              prefsRow.implicitWidth + control._u
-        height:             prefsRow.implicitHeight + control._u * 0.5
+        width:              prefsCol.implicitWidth + control._u
+        height:             prefsCol.implicitHeight + control._u * 0.6
         radius:             control._u * 0.3
         z:                  10
         visible:            control._showPrefs && !control._collapsed
         color:              "#0E0F11"
         border.color:       "#2A2D31"
 
+        ColumnLayout {
+            id:                 prefsCol
+            anchors.centerIn:   parent
+            spacing:            control._u * 0.35
+
         RowLayout {
             id:                 prefsRow
-            anchors.centerIn:   parent
             spacing:            control._u * 0.3
 
             QGCLabel { text: qsTr("크기"); color: control._muted; font.pointSize: ScreenTools.smallFontPointSize }
@@ -712,6 +772,37 @@ Rectangle {
                 font.family:            ScreenTools.fixedFontFamily
             }
             QGCButton { text: "+"; heightFactor: 0.2; onClicked: control._stepOpacity(0.1) }
+        }
+
+        // Style picker: folder (group) tabs, then the styles in that folder
+        QGCLabel { text: qsTr("계기판 모양"); color: control._muted; font.pointSize: ScreenTools.smallFontPointSize }
+        RowLayout {
+            spacing: control._u * 0.3
+            Repeater {
+                model: control._styleGroups
+                QGCButton {
+                    text:           (control._groupOf(control._style) === index ? "● " : "") + modelData.name
+                    heightFactor:   0.3
+                    checkable:      true
+                    checked:        control._pickGroup === index
+                    onClicked:      control._pickGroup = index
+                }
+            }
+        }
+        Flow {
+            Layout.preferredWidth:  prefsRow.implicitWidth
+            spacing:                control._u * 0.3
+            Repeater {
+                model: control._styleGroups[Math.max(0, Math.min(control._styleGroups.length - 1, control._pickGroup))].styles
+                QGCButton {
+                    text:           modelData.label
+                    heightFactor:   0.3
+                    checkable:      true
+                    checked:        control._style === modelData.key
+                    onClicked:      prefs.hudStyle = modelData.key
+                }
+            }
+        }
         }
     }
 }
