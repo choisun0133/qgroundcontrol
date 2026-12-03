@@ -730,7 +730,9 @@ Rectangle {
     // Size / transparency controls
     Rectangle {
         anchors.right:      minimizeButton.left
-        anchors.top:        parent.top
+        // Compact styles are short and sit at the screen bottom: open the menu upwards
+        anchors.top:        control._full ? parent.top : undefined
+        anchors.bottom:     control._full ? undefined : parent.top
         anchors.margins:    control._u * 0.15
         width:              prefsCol.implicitWidth + control._u
         height:             prefsCol.implicitHeight + control._u * 0.6

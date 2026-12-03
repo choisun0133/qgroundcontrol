@@ -304,7 +304,11 @@ Item {
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: root._u * 1.6
-                K { anchors.right: parent.right; text: qsTr("고도 · 지면 ") + root._gnd() }
+                Row {
+                    anchors.right: parent.right; spacing: root._u * 0.2
+                    K { text: qsTr("고도 · 지면") }
+                    V { text: root._gnd(); color: root._gndColor; opacity: root._gndOpacity; font.pointSize: ScreenTools.smallFontPointSize }
+                }
                 Row {
                     anchors.right: parent.right; spacing: root._u * 0.3
                     V { text: root._alt(); font.pointSize: ScreenTools.mediumFontPointSize; font.bold: true }
