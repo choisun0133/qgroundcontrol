@@ -124,6 +124,17 @@ jobs:
           aqt-source: ${{ env.AQT_SOURCE }}
           build-type: ${{ matrix.build_type }}
 
+      - name: Check VWorld tile key secret
+        shell: bash
+        env:
+          TILE_KEY: ${{ secrets.AERO_VWORLD_TILE_KEY }}
+        run: |
+          if [ -n "${TILE_KEY}" ]; then
+            echo "AERO_VWORLD_TILE_KEY: set (${#TILE_KEY} chars)"
+          else
+            echo "::warning::AERO_VWORLD_TILE_KEY secret is missing: VWorld maps need the key typed in Settings on each PC"
+          fi
+
       - name: Configure
         uses: ./.github/actions/cmake-configure
         with:
