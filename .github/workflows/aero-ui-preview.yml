@@ -1,0 +1,55 @@
+name: Aero UI preview (Linux)
+
+on:
+  push:
+    branches:
+      - aero-ui-preview
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build Setup
+        uses: ./.github/actions/build-setup
+        with:
+          qt-host: linux
+          qt-arch: linux_gcc_64
+          build-type: Release
+      - name: Install Dependencies
+        uses: ./.github/actions/install-dependencies
+        with:
+          gstreamer: 'false'
+      - name: Configure
+        uses: ./.github/actions/cmake-configure
+        with:
+          build-dir: ${{ runner.temp }}/build
+          build-type: Release
+          extra-args: >-
+            -DQGC_ENABLE_GST_VIDEOSTREAMING=OFF
+            -DQGC_AERO_BRAND=aero
+            -DQGC_AERO_USER_EDITION=OFF
+      - name: Build
+        uses: ./.github/actions/cmake-build
+        with:
+          build-dir: ${{ runner.temp }}/build
+          build-type: Release
+      - name: Create AppImage
+        uses: ./.github/actions/cmake-install
+        with:
+          build-dir: ${{ runner.temp }}/build
+          build-type: Release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aero-ui-preview-appimage
+          path: ${{ runner.temp }}/build/*.AppImage
+          retention-days: 3
