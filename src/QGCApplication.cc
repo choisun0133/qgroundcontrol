@@ -197,6 +197,7 @@ void QGCApplication::setLanguage()
         }
     }
     qCDebug(QGCApplicationLog) << "Loading localizations for" << _locale.name();
+    removeTranslator(&_brandTranslator);
     removeTranslator(JsonParsing::translator());
     removeTranslator(&_qgcTranslatorSourceCode);
     removeTranslator(&_qgcTranslatorQtLibs);
@@ -218,6 +219,14 @@ void QGCApplication::setLanguage()
             qCWarning(QGCApplicationLog) << "Error loading json localization for" << _locale.name();
         }
     }
+    // Installed last so it is asked first, in every language (English source text too)
+    // English: the removed translators keep their old catalogs, so do not wrap them
+    if (_locale.name() != "en_US") {
+        _brandTranslator.setSources({&_qgcTranslatorSourceCode, JsonParsing::translator()});
+    } else {
+        _brandTranslator.setSources({});
+    }
+    installTranslator(&_brandTranslator);
 
     if (_qmlAppEngine) {
         _qmlAppEngine->retranslate();
@@ -596,7 +605,7 @@ void QGCApplication::_qgcCurrentStableVersionDownloadComplete(bool success, cons
                     ((_majorVersion == majorVersion) && (_minorVersion == minorVersion) &&
                      (_buildVersion < buildVersion))) {
                     showAppMessage(tr("There is a newer version of %1 available. You can download it from %2.")
-                                       .arg(applicationName())
+                                       .arg(applicationDisplayName())
                                        .arg(QGCCorePlugin::instance()->stableDownloadLocation()),
                                    tr("New Version Available"));
                 }

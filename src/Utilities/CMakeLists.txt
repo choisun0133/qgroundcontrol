@@ -5,6 +5,8 @@
 
 target_sources(${CMAKE_PROJECT_NAME}
     PRIVATE
+        AeroBranding.cc
+        AeroBranding.h
         AeroUpdater.cc
         AeroUpdater.h
         AppMessages.cc

@@ -9,6 +9,8 @@
 #include <QtCore/QTranslator>
 #include <QtGui/QGuiApplication>
 
+#include "AeroBranding.h"
+
 namespace QGCCommandLineParser {
     struct CommandLineParseResult;
 }
@@ -158,6 +160,7 @@ private:
     QQuickWindow *_mainRootWindow = nullptr;
     QTranslator _qgcTranslatorSourceCode;           ///< translations for source code C++/Qml
     QTranslator _qgcTranslatorQtLibs;               ///< tranlsations for Qt libraries
+    AeroBrandTranslator _brandTranslator;           ///< AeroResearch: product name in place of QGroundControl
     QLocale _locale;
     bool _error = false;
     bool _showErrorsInToolbar = false;

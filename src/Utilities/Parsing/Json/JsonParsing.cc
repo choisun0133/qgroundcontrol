@@ -10,6 +10,7 @@
 #include <QtCore/QSet>
 #include <QtCore/QTranslator>
 
+#include "AeroBranding.h"
 #include "QGCCompression.h"
 #include "QGCLoggingCategory.h"
 
@@ -236,7 +237,12 @@ QJsonObject translateObject(QJsonObject &jsonObject, const QString &translateCon
                 locString.toUtf8().constData(),
                 disambiguation.toUtf8().constData());
             if (!xlatString.isNull()) {
-                jsonObject[key] = xlatString;
+                jsonObject[key] = AeroBranding::rebrand(xlatString);
+            } else {
+                const QString rebranded = AeroBranding::rebrand(locString);
+                if (rebranded != locString) {
+                    jsonObject[key] = rebranded;
+                }
             }
         } else if (jsonObject[key].isArray()) {
             QJsonArray childJsonArray = jsonObject[key].toArray();
