@@ -18,6 +18,7 @@ qt_add_qml_module(FlyViewModule
         AeroGuidedActionStartMission.qml
         AeroHealthPanel.qml
         AeroProximityPanel.qml
+        AeroArmTimer.qml
         AeroCompactHud.qml
         AeroHorizon.qml
         AeroInstrumentPanel.qml
