@@ -183,7 +183,14 @@ Item {
         property real topEdgeCenterInset: visible ? y + height : 0
     }
 
+    AeroArmTimer {
+        anchors.left:           mapTypePicker.right
+        anchors.leftMargin:     _toolsMargin
+        anchors.verticalCenter: mapTypePicker.verticalCenter
+    }
+
     AeroMapTypePicker {
+        id:                 mapTypePicker
         anchors.left:       toolStrip.right
         anchors.leftMargin: _toolsMargin
         anchors.top:        mapScale.bottom
