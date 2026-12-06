@@ -2,6 +2,12 @@
 #include "SettingsManager.h"
 #include "AppSettings.h"
 
+#include <QtCore/QUrl>
+
+#ifndef QGC_AERO_VWORLD_TILE_KEY
+#define QGC_AERO_VWORLD_TILE_KEY ""
+#endif
+
 QString CustomURLMapProvider::_getURL(int x, int y, int zoom) const
 {
     QString url = SettingsManager::instance()->appSettings()->customURL()->rawValue().toString();
@@ -80,6 +86,25 @@ QString VWorldMapProvider::_getURL(int x, int y, int zoom) const
         return QString();
     }
 
-    const QString VWorldMapToken = SettingsManager::instance()->appSettings()->vworldToken()->rawValue().toString();
-    return _mapUrl.arg(VWorldMapToken, _mapName).arg(zoom).arg(y).arg(x).arg(_imageFormat);
+    AppSettings *const appSettings = SettingsManager::instance()->appSettings();
+
+    // AeroResearch: tiles come through the company relay, which holds the VWorld API key
+    QString relay = appSettings->vworldRelayUrl()->rawValue().toString().trimmed();
+    while (relay.endsWith(QLatin1Char('/'))) {
+        relay.chop(1);
+    }
+    if (!relay.isEmpty()) {
+        QString tileKey = appSettings->vworldTileKey()->rawValue().toString().trimmed();
+        if (tileKey.isEmpty()) {
+            tileKey = QString::fromLatin1(QGC_AERO_VWORLD_TILE_KEY);
+        }
+        QString url = QStringLiteral("%1/vworld/%2/%3/%4/%5.%6").arg(relay, _mapTypeId).arg(zoom).arg(y).arg(x).arg(_imageFormat);
+        if (!tileKey.isEmpty()) {
+            url += QStringLiteral("?t=") + QString::fromLatin1(QUrl::toPercentEncoding(tileKey));
+        }
+        return url;
+    }
+
+    const QString VWorldMapToken = appSettings->vworldToken()->rawValue().toString();
+    return _mapUrl.arg(VWorldMapToken, _mapTypeId).arg(zoom).arg(y).arg(x).arg(_imageFormat);
 }

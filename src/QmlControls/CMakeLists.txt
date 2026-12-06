@@ -88,6 +88,7 @@ qt_add_qml_module(QGroundControlControlsModule
     VERSION 1.0
     RESOURCE_PREFIX /qml
     QML_FILES
+        AeroMapTypePicker.qml
         AeroVideoSourcePicker.qml
         AltFrameCombo.qml
         AltFrameDialog.qml

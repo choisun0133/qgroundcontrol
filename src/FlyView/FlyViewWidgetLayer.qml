@@ -183,6 +183,14 @@ Item {
         property real topEdgeCenterInset: visible ? y + height : 0
     }
 
+    AeroMapTypePicker {
+        anchors.left:       toolStrip.right
+        anchors.leftMargin: _toolsMargin
+        anchors.top:        mapScale.bottom
+        anchors.topMargin:  _toolsMargin
+        visible:            QGCViewer3DManager.displayMode !== QGCViewer3DManager.View3D && mapControl.pipState.state === mapControl.pipState.fullState
+    }
+
     Viewer3DScaleBar {
         objectName:         "viewer3DScaleBar"
         anchors.left:       toolStrip.right

@@ -322,6 +322,24 @@
             "keywords": "token,api key,vworld"
         },
         {
+            "name": "vworldRelayUrl",
+            "shortDesc": "VWorld 지도 중계 서버 주소 (비우면 VWorld 직접 접속)",
+            "longDesc": "에어로리서치 지도 중계 서버 주소입니다. 서버가 VWorld API 키를 붙여 타일을 받아 줍니다. 비워 두면 위의 VWorld 토큰으로 직접 접속합니다.",
+            "type": "string",
+            "default": "http://116.124.172.134:8070",
+            "label": "VWorld 중계 주소",
+            "keywords": "vworld,relay,map,중계,지도"
+        },
+        {
+            "name": "vworldTileKey",
+            "shortDesc": "VWorld 중계 서버 타일 키 (비우면 빌드에 포함된 키 사용)",
+            "longDesc": "지도 중계 서버의 타일 전용 키(?t=)입니다. 비워 두면 배포 빌드에 포함된 키를 씁니다.",
+            "type": "string",
+            "default": "",
+            "label": "VWorld 중계 키",
+            "keywords": "vworld,relay,key,중계,지도"
+        },
+        {
             "name": "openaipToken",
             "shortDesc": "Personal API key for displaying OpenAIP airspace and aeronautical data.",
             "longDesc": "Your personal API key for OpenAIP aviation maps. Get one at https://www.openaip.net",

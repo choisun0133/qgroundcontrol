@@ -43,6 +43,12 @@
                     "setting": "appSettings.vworldToken"
                 },
                 {
+                    "setting": "appSettings.vworldRelayUrl"
+                },
+                {
+                    "setting": "appSettings.vworldTileKey"
+                },
+                {
                     "setting": "appSettings.openaipToken"
                 }
             ]

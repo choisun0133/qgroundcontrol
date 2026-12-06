@@ -713,11 +713,18 @@ Item {
         }
 
         MapScale {
+            id: planMapScale
             anchors.margins: _toolsMargin
             anchors.left: toolStrip.right
             anchors.top: parent.top
             mapControl: editorMap
             autoHide: true
+        }
+
+        AeroMapTypePicker {
+            anchors.left: planMapScale.left
+            anchors.top: planMapScale.bottom
+            anchors.topMargin: _toolsMargin
         }
 
         PlanViewRightPanel {
