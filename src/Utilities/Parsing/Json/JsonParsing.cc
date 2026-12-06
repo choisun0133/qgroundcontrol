@@ -10,7 +10,6 @@
 #include <QtCore/QSet>
 #include <QtCore/QTranslator>
 
-#include "AeroBranding.h"
 #include "QGCCompression.h"
 #include "QGCLoggingCategory.h"
 
@@ -200,6 +199,7 @@ constexpr const char *_jsonGroundStationKey = "groundStation";
 constexpr const char *_jsonGroundStationValue = "QGroundControl";
 
 Q_APPLICATION_STATIC(QTranslator, s_jsonTranslator);
+static TranslateFilter s_translateFilter = nullptr;
 
 QJsonObject translateObject(QJsonObject &jsonObject, const QString &translateContext, const QStringList &translateKeys);
 
@@ -237,11 +237,11 @@ QJsonObject translateObject(QJsonObject &jsonObject, const QString &translateCon
                 locString.toUtf8().constData(),
                 disambiguation.toUtf8().constData());
             if (!xlatString.isNull()) {
-                jsonObject[key] = AeroBranding::rebrand(xlatString);
-            } else {
-                const QString rebranded = AeroBranding::rebrand(locString);
-                if (rebranded != locString) {
-                    jsonObject[key] = rebranded;
+                jsonObject[key] = s_translateFilter ? s_translateFilter(xlatString) : xlatString;
+            } else if (s_translateFilter) {
+                const QString filtered = s_translateFilter(locString);
+                if (filtered != locString) {
+                    jsonObject[key] = filtered;
                 }
             }
         } else if (jsonObject[key].isArray()) {
@@ -287,6 +287,11 @@ namespace JsonParsing {
 QTranslator *translator()
 {
     return s_jsonTranslator();
+}
+
+void setTranslateFilter(TranslateFilter filter)
+{
+    s_translateFilter = filter;
 }
 
 void saveQGCJsonFileHeader(QJsonObject &jsonObject, const QString &fileType, int version)
