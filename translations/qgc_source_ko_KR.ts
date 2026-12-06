@@ -4424,6 +4424,11 @@ Please place your vehicle in water, click the button, and wait. Note that the th
   <context>
     <name>AutoPilotPlugin</name>
     <message>
+      <location filename="../src/AutoPilotPlugins/AutoPilotPlugin.cc"/>
+      <source>Configuration tasks remain before this vehicle is ready to fly. See Vehicle Configuration for details.</source>
+      <translation>비행 전에 끝내야 할 기체 설정이 남아 있습니다. 기체 설정 화면에서 확인하세요.</translation>
+    </message>
+    <message>
       <location filename="../src/AutoPilotPlugins/AutoPilotPlugin.cc" line="66"/>
       <source>One or more vehicle components require setup prior to flight.</source>
       <translation>하나이상의 기체 구성요소가 비행전 설정이 필요합니다</translation>
@@ -16072,6 +16077,11 @@ UAVCAN 노드, 모든 기체 설정, 셋업 및 보정을 포함한 모든 항�
   </context>
   <context>
     <name>PlanInfoEditor</name>
+    <message>
+      <location filename="../src/PlanView/PlanInfoEditor.qml"/>
+      <source>&lt;Untitled&gt;</source>
+      <translation>&lt;제목 없음&gt;</translation>
+    </message>
     <message>
       <location filename="../src/PlanView/PlanInfoEditor.qml" line="45"/>
       <source>Plan File</source>

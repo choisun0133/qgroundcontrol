@@ -19,6 +19,7 @@ Canvas {
     property color  symbolColor:    "#F5C518"
     property real   cornerRadius:   height * 0.1
     property real   overlay:        0       // dark wash over the horizon (0..1), for text on top
+    property bool   valid:          true    // false: no attitude data, draw a grey "no data" face
 
     function _num(v) { return isNaN(v) ? 0 : v }
 
@@ -29,6 +30,7 @@ Canvas {
     onHeightChanged:    requestPaint()
     onModeChanged:      requestPaint()
     onShapeChanged:     requestPaint()
+    onValidChanged:     requestPaint()
 
     function _clipPath(ctx, w, h, r, inset) {
         ctx.beginPath()
@@ -103,6 +105,20 @@ Canvas {
         var span = shape === "semi" ? r * 2.2 : (shape === "circle" ? r * 2 : h)
         var ppd = span / degSpan
         var big = Math.max(w, h) * 3
+
+        if (!valid) {
+            ctx.save()
+            _clipPath(ctx, w, h, r, inset)
+            ctx.fillStyle = mode === "line" ? "rgba(0,0,0,0.45)" : "#2A2D31"
+            ctx.fill()
+            ctx.restore()
+            ctx.fillStyle = "#C9CDD1"
+            ctx.font = "bold " + Math.max(10, Math.round(Math.min(w, h) * 0.13)) + "px sans-serif"
+            ctx.textAlign = "center"
+            ctx.textBaseline = "middle"
+            ctx.fillText(qsTr("자세 없음"), cx, cy)
+            return
+        }
 
         // ---- moving part ----
         ctx.save()
@@ -188,7 +204,7 @@ Canvas {
                 var names = ["N", "030", "060", "E", "120", "150", "S", "210", "240", "W", "300", "330"]
                 var pxPerHdg = span * 0.022
                 ctx.fillStyle = "rgba(255,255,255,0.8)"
-                ctx.font = "bold " + Math.max(8, Math.round(span * 0.065)) + "px sans-serif"
+                ctx.font = "bold " + Math.max(10, Math.round(span * 0.09)) + "px sans-serif"
                 ctx.textAlign = "center"
                 var base = Math.round(heading / 30) * 30
                 for (var k = -2; k <= 2; k++) {

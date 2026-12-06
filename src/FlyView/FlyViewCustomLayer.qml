@@ -23,12 +23,15 @@ Item {
     property var mapControl
 
     readonly property real _panelMargin: ScreenTools.defaultFontPixelWidth
+    // Laptop-size windows: start the big side windows collapsed so they do not cover the instruments
+    readonly property bool _smallWindow: width < ScreenTools.defaultFontPixelHeight * 75 || height < ScreenTools.defaultFontPixelHeight * 40
 
     // AeroResearch floating windows (movable / collapsible, positions saved)
     AeroMessageWindow {
         id:         aeroMessageWindow
         defaultX:   _root.width - panelWidth - _root._panelMargin
         defaultY:   _root._panelMargin
+        defaultCollapsed: _root._smallWindow
     }
 
     // Vibration / EKF window, opened from the toolbar "진동 · EKF" chip; starts under the message window
@@ -47,6 +50,8 @@ Item {
     AeroCameraPanel {
         defaultX:   (_root.width - panelWidth) / 2
         defaultY:   _root.height - height - _root._panelMargin
+        // Starts as a small pill; most flights here have no camera / gimbal to drive
+        defaultCollapsed: true
     }
 
     // Shown in the bottom-left corner until a video stream is available

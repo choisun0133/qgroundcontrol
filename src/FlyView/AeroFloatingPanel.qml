@@ -19,6 +19,7 @@ Item {
     property real   defaultX:       0
     property real   defaultY:       0
     property bool   collapsed:      false
+    property bool   defaultCollapsed: false     // first run only (no saved position yet)
     property real   minY:           0
 
     default property alias content: contentColumn.data
@@ -63,7 +64,7 @@ Item {
             return
         }
         _placed = true
-        collapsed = saved.collapsed
+        collapsed = saved.posX >= 0 ? saved.collapsed : defaultCollapsed
         x = saved.posX >= 0 ? saved.posX : defaultX
         y = saved.posY >= 0 ? saved.posY : defaultY
         _clamp()

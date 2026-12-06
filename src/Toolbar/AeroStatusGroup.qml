@@ -13,6 +13,7 @@ Item {
     visible:        !!status.vehicle
 
     readonly property real _u:  ScreenTools.defaultFontPixelHeight
+    property bool compact:      false   // hide chips whose state is "off" (not used)
 
     AeroLinkStatus { id: status }
 
@@ -35,6 +36,7 @@ Item {
 
                 Rectangle {
                     id:             chip
+                    visible:        !(control.compact && modelData.state === "off")
                     width:          chipContent.width + control._u * 0.8
                     height:         control._u * 2.1
                     radius:         control._u * 0.3

@@ -514,7 +514,7 @@ AeroFloatingPanel {
         QGCLabel {
             Layout.columnSpan:  2
             Layout.fillWidth:   true
-            text:               qsTr("API 키는 이 PC에만 저장됩니다. 여러 PC에 배포할 때는 \"직접 입력\"에 사내 중계 서버(NAS) 주소를 넣고 키는 비워 두면 됩니다.")
+            text:               qsTr("API 키는 이 PC에만 저장됩니다. 키 없이 쓰려면 \"에어로리서치 공용 AI\"를 고르고 공용 AI 비밀번호를 입력하세요.")
             color:              "#6E757B"
             font.pointSize:     ScreenTools.smallFontPointSize
             wrapMode:           Text.WordWrap

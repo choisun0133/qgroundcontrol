@@ -9818,6 +9818,11 @@
   <context>
     <name>Maps.SettingsUI.json</name>
     <message>
+      <location filename="/home/runner/work/qgroundcontrol/qgroundcontrol/src/AppSettings/pages/Maps.SettingsUI.json"/>
+      <source>Allows access to additional providers</source>
+      <translation>추가 지도 제공자 사용에 필요한 키</translation>
+    </message>
+    <message>
       <extracomment>.groups[Map Provider].sectionName</extracomment>
       <location filename="/home/runner/work/qgroundcontrol/qgroundcontrol/src/AppSettings/pages/Maps.SettingsUI.json"/>
       <source>Map Provider</source>

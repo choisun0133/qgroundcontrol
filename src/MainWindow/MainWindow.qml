@@ -777,7 +777,8 @@ ApplicationWindow {
                 anchors.fill:   parent
                 color:          QGroundControl.globalPalette.window
                 radius:         indicatorDrawer._margins
-                opacity:        0.85
+                // Opaque: video / panel text showing through made the drop-downs hard to read
+                opacity:        0.97
             }
 
             Rectangle {

@@ -13,7 +13,7 @@ ToolIndicatorPage {
     contentComponent: Component {
         ColumnLayout {
             id:         menuLayout
-            width:      ScreenTools.defaultFontPixelWidth * 34
+            width:      ScreenTools.defaultFontPixelWidth * 40
             spacing:    ScreenTools.defaultFontPixelHeight * 0.3
 
             property var    _vehicle:   QGroundControl.multiVehicleManager.activeVehicle
@@ -76,12 +76,12 @@ ToolIndicatorPage {
             Repeater {
                 // Operator (user) edition: no vehicle setup / parameter editing
                 model: [
-                    { label: qsTr("연결 화면"), sub: qsTr("다른 기체 연결 · 연결 끊기 · 자동 연결 설정"), icon: "/qmlimages/Connect.svg", action: "start" },
+                    { label: qsTr("연결 화면"), sub: qsTr("다른 기체 연결 · 연결 끊기 · 자동 연결 설정"), icon: "/InstrumentValueIcons/swap.svg", action: "start" },
                     { label: qsTr("기체 설정"), sub: qsTr("센서 보정 · 비행 모드 · 안전 · 파라미터"), icon: "/res/GearWithPaperPlane.svg", action: "setup" },
                     { label: qsTr("분석 도구"), sub: qsTr("비행 로그 · 지오태그 · MAVLink 점검"),     icon: "/qmlimages/Analyze.svg",      action: "analyze" },
                     { label: qsTr("앱 설정"),   sub: qsTr("화면 · 지도 · 영상 · 단위 · 언어"),       icon: "/qmlimages/Gears.svg",        action: "settings" },
-                    { label: qsTr("연결 관리"), sub: qsTr("USB · RF · LTE 연결 추가 · 해제"),        icon: "/qmlimages/Connect.svg",      action: "links" },
-                    { label: qsTr("빠른 도구"), sub: qsTr("FC 재부팅 · 근접 센서 창 (Ctrl+F)"),       icon: "/qmlimages/Gears.svg",        action: "quick" }
+                    { label: qsTr("연결 관리"), sub: qsTr("USB · RF · LTE 연결 추가 · 해제"),        icon: "/InstrumentValueIcons/link.svg", action: "links" },
+                    { label: qsTr("빠른 도구"), sub: qsTr("FC 재부팅 · 근접 센서 창 (Ctrl+F)"),       icon: "/InstrumentValueIcons/bolt.svg", action: "quick" }
                 ].filter(function(item) { return !(QGroundControl.aeroUserEdition && item.action === "setup") })
 
                 Rectangle {
@@ -114,7 +114,13 @@ ToolIndicatorPage {
                             Layout.fillWidth:   true
                             spacing:            0
                             QGCLabel { text: modelData.label; font.bold: true }
-                            QGCLabel { text: modelData.sub; color: "#9BA1A6"; font.pointSize: ScreenTools.smallFontPointSize }
+                            QGCLabel {
+                                Layout.fillWidth:   true
+                                text:               modelData.sub
+                                color:              "#9BA1A6"
+                                wrapMode:           Text.WordWrap
+                                font.pointSize:     ScreenTools.smallFontPointSize
+                            }
                         }
                         QGCLabel { text: "›"; color: "#5A6066"; font.pointSize: ScreenTools.largeFontPointSize }
                     }
