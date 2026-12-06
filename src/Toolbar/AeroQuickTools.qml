@@ -50,7 +50,7 @@ Popup {
 
     ColumnLayout {
         id:         quickColumn
-        width:      parent.width
+        width:      parent.width - control._u * 0.6    // room for the scroll bar
         spacing:    control._u * 0.5
 
         RowLayout {

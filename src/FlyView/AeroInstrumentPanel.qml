@@ -793,8 +793,11 @@ Rectangle {
     // Size / transparency controls
     Rectangle {
         anchors.right:      minimizeButton.left
-        // Opens upwards so it never covers the instrument it is changing
+        // Opens upwards so it never covers the instrument it is changing; keeps its normal size
+        // when the panel itself is shrunk to fit the window
         anchors.bottom:     parent.top
+        scale:              control.scale > 0 ? 1 / control.scale : 1
+        transformOrigin:    Item.BottomRight
         anchors.margins:    control._u * 0.15
         width:              prefsCol.implicitWidth + control._u
         height:             prefsCol.implicitHeight + control._u * 0.6

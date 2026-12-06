@@ -45,7 +45,7 @@ Item {
             anchors.top:    parent.top
             anchors.bottom: parent.bottom
             // Narrow windows: drop the chips that only say "not used" (사용 안 함)
-            compact:        Window.width > 0 && Window.width < ScreenTools.defaultFontPixelHeight * 62
+            compact:        Window.width > 0 && Window.width < ScreenTools.defaultFontPixelHeight * 80
         }
 
         Repeater {
