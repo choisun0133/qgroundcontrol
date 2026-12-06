@@ -23,6 +23,7 @@
 #include "FollowMe.h"
 #include "GraphicsSetup.h"
 #include "JoystickManager.h"
+#include "AeroBranding.h"
 #include "JsonParsing.h"
 #include "LinkManager.h"
 #include "LogManager.h"
@@ -96,6 +97,7 @@ QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLinePars
     }
     setApplicationName(applicationName);
     setApplicationDisplayName(QStringLiteral(QGC_APP_DISPLAY_NAME));
+    JsonParsing::setTranslateFilter(&AeroBranding::rebrand);
     setDesktopFileName(QGC_PACKAGE_NAME);
     setOrganizationName(QGC_ORG_NAME);
     setOrganizationDomain(QGC_ORG_DOMAIN);
@@ -197,7 +199,10 @@ void QGCApplication::setLanguage()
         }
     }
     qCDebug(QGCApplicationLog) << "Loading localizations for" << _locale.name();
-    removeTranslator(&_brandTranslator);
+    if (!_brandTranslator) {
+        _brandTranslator = new AeroBrandTranslator(this);
+    }
+    removeTranslator(_brandTranslator);
     removeTranslator(JsonParsing::translator());
     removeTranslator(&_qgcTranslatorSourceCode);
     removeTranslator(&_qgcTranslatorQtLibs);
@@ -222,11 +227,11 @@ void QGCApplication::setLanguage()
     // Installed last so it is asked first, in every language (English source text too)
     // English: the removed translators keep their old catalogs, so do not wrap them
     if (_locale.name() != "en_US") {
-        _brandTranslator.setSources({&_qgcTranslatorSourceCode, JsonParsing::translator()});
+        _brandTranslator->setSources({&_qgcTranslatorSourceCode, JsonParsing::translator()});
     } else {
-        _brandTranslator.setSources({});
+        _brandTranslator->setSources({});
     }
-    installTranslator(&_brandTranslator);
+    installTranslator(_brandTranslator);
 
     if (_qmlAppEngine) {
         _qmlAppEngine->retranslate();

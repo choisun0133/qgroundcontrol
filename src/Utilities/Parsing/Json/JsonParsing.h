@@ -45,6 +45,10 @@ double possibleNaNJsonValue(const QJsonValue& value);
 /// Translator used by `openInternalQGCJsonFile` for localized strings.
 QTranslator *translator();
 
+/// Optional filter applied to every translated JSON string (AeroResearch: product name rebranding)
+using TranslateFilter = QString (*)(const QString &);
+void setTranslateFilter(TranslateFilter filter);
+
 /// Saves the standard QGC file header (groundStation, fileType, version) into the json object.
 void saveQGCJsonFileHeader(QJsonObject &jsonObject, const QString &fileType, int version);
 
