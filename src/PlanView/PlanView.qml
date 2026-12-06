@@ -217,7 +217,26 @@ Item {
         return mapCenter()
     }
 
+    // AeroResearch: a new plan has no planned home yet, and QGC allows no takeoff without one.
+    // Put the home where the vehicle is (else the map centre) so 이륙 works right away.
+    readonly property bool _aeroHomeSet: _missionController.plannedHomePosition && _missionController.plannedHomePosition.isValid
+    readonly property bool _aeroTakeoffButtonEnabled: _takeoffIndex() < 0 && !_planMasterController.controllerVehicle.rover
+                                                      && (_missionController.isInsertTakeoffValid || !_aeroHomeSet)
+
+    function _ensureHomeForTakeoff() {
+        if (_aeroHomeSet) {
+            return
+        }
+        var vehicle = QGroundControl.multiVehicleManager.activeVehicle
+        _missionController.setHomePosition(vehicle && vehicle.coordinate.isValid ? vehicle.coordinate : mapCenter())
+        _missionController.setCurrentPlanViewSeqNum(0, true)   // recalculates isInsertTakeoffValid
+    }
+
     function _insertTakeoff(makeCurrentItem) {
+        _ensureHomeForTakeoff()
+        if (!_missionController.isInsertTakeoffValid) {
+            return
+        }
         var item = _missionController.insertTakeoffItem(mapCenter(), 1, makeCurrentItem)
         if (!item) {
             return
@@ -622,7 +641,7 @@ Item {
                         objectName: "planToolStrip_takeoffButton"
                         text: qsTr("Takeoff")
                         iconSource: "/res/takeoff.svg"
-                        enabled: _missionController.isInsertTakeoffValid
+                        enabled: _aeroTakeoffButtonEnabled
                         // Shown only when the plan has no takeoff yet; it is always inserted as item 1
                         visible: _visualItems.count > 0 && _takeoffIndex() < 0
                         onTriggered: {
