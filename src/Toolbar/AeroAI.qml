@@ -83,10 +83,10 @@ QtObject {
     }
 
     // First start: PCs that already have an OpenAI key keep OpenAI, everyone else gets the
-    // company shared AI (no personal key needed)
+    // company shared AI (no personal key needed) where this brand offers it
     Component.onCompleted: {
         if (saved.provider === "") {
-            saved.provider = saved.apiKey !== "" ? "openai" : "aero"
+            saved.provider = (saved.apiKey !== "" || !aeroAvailable) ? "openai" : "aero"
         }
     }
 
