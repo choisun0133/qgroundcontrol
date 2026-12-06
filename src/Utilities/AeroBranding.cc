@@ -2,6 +2,7 @@
 
 #include <QtCore/QCoreApplication>
 #include <QtCore/QRegularExpression>
+#include <QtGui/QGuiApplication>
 
 namespace AeroBranding {
 
@@ -10,7 +11,7 @@ QString rebrand(const QString &text)
     if (!text.contains(QLatin1String("QGroundControl")) && !text.contains(QLatin1String("QGC"))) {
         return text;
     }
-    const QString name = QCoreApplication::applicationDisplayName();
+    const QString name = QGuiApplication::applicationDisplayName();
     if (name.isEmpty()) {
         return text;
     }

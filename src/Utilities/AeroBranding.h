@@ -5,7 +5,7 @@
 #include <QtCore/QTranslator>
 
 /// AeroResearch: user-visible text never says "QGroundControl" / "QGC"; it says the
-/// product name (QCoreApplication::applicationDisplayName(), per brand).
+/// product name (QGuiApplication::applicationDisplayName(), per brand).
 namespace AeroBranding {
 QString rebrand(const QString &text);
 }

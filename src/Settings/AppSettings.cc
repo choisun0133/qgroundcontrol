@@ -15,6 +15,7 @@
 #include <QtCore/QStandardPaths>
 #include <QtCore/QDir>
 #include <QtCore/QSettings>
+#include <QtGui/QGuiApplication>
 
 QGC_LOGGING_CATEGORY(AppSettingsLog, "Settings.AppSettings")
 
@@ -111,10 +112,10 @@ DECLARE_SETTINGGROUP(App, "")
             && _nameToMetaDataMap[savePathName]->rawDefaultValue().toString().isEmpty()) {
         const QDir documentsDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
         const QString internalDefault = documentsDir.filePath(appName);
-        const QString productDefault = documentsDir.filePath(QCoreApplication::applicationDisplayName());
+        const QString productDefault = documentsDir.filePath(QGuiApplication::applicationDisplayName());
         const QString current = savePathFact->rawValue().toString();
         const bool usingDefault = current.isEmpty() || QDir::cleanPath(current) == QDir::cleanPath(internalDefault);
-        if (usingDefault && !QCoreApplication::applicationDisplayName().isEmpty() && productDefault != internalDefault) {
+        if (usingDefault && !QGuiApplication::applicationDisplayName().isEmpty() && productDefault != internalDefault) {
             QString newPath = productDefault;
             if (QDir(internalDefault).exists()) {
                 if (QDir(productDefault).exists()) {
