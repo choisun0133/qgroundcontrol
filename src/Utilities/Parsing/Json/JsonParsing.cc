@@ -199,7 +199,7 @@ constexpr const char *_jsonGroundStationKey = "groundStation";
 constexpr const char *_jsonGroundStationValue = "QGroundControl";
 
 Q_APPLICATION_STATIC(QTranslator, s_jsonTranslator);
-static TranslateFilter s_translateFilter = nullptr;
+JsonParsing::TranslateFilter s_translateFilter = nullptr;  // anonymous namespace: file-local
 
 QJsonObject translateObject(QJsonObject &jsonObject, const QString &translateContext, const QStringList &translateKeys);
 
