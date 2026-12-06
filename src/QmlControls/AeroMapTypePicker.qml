@@ -76,8 +76,9 @@ Item {
         }
 
         QGCMouseArea {
-            anchors.fill:   parent
-            onClicked:      control._open = !control._open
+            anchors.fill:       parent
+            preventStealing:    true
+            onClicked:          control._open = !control._open
         }
     }
 
@@ -93,6 +94,15 @@ Item {
         color:              Qt.rgba(0.07, 0.08, 0.09, 0.95)
         border.color:       Qt.rgba(1, 1, 1, 0.15)
         z:                  10
+
+        // Swallow clicks and wheel on the menu background so they never reach the map
+        // (plan view would add a waypoint behind the menu)
+        MouseArea {
+            anchors.fill:       parent
+            acceptedButtons:    Qt.AllButtons
+            preventStealing:    true
+            onWheel: (wheel) => { wheel.accepted = true }
+        }
 
         ColumnLayout {
             id:                 menuColumn
