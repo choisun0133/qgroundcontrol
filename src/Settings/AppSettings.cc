@@ -116,8 +116,11 @@ DECLARE_SETTINGGROUP(App, "")
         const bool usingDefault = current.isEmpty() || QDir::cleanPath(current) == QDir::cleanPath(internalDefault);
         if (usingDefault && !QCoreApplication::applicationDisplayName().isEmpty() && productDefault != internalDefault) {
             QString newPath = productDefault;
-            if (QDir(internalDefault).exists() && !QDir(productDefault).exists()) {
-                if (!QDir().rename(internalDefault, productDefault)) {
+            if (QDir(internalDefault).exists()) {
+                if (QDir(productDefault).exists()) {
+                    // Both exist: never split the user's data, keep using the old folder
+                    newPath = internalDefault;
+                } else if (!QDir().rename(internalDefault, productDefault)) {
                     qCWarning(AppSettingsLog) << "Could not rename" << internalDefault << "to" << productDefault << "- keeping it";
                     newPath = internalDefault;
                 }

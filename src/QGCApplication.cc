@@ -220,7 +220,12 @@ void QGCApplication::setLanguage()
         }
     }
     // Installed last so it is asked first, in every language (English source text too)
-    _brandTranslator.setSources({&_qgcTranslatorSourceCode, JsonParsing::translator()});
+    // English: the removed translators keep their old catalogs, so do not wrap them
+    if (_locale.name() != "en_US") {
+        _brandTranslator.setSources({&_qgcTranslatorSourceCode, JsonParsing::translator()});
+    } else {
+        _brandTranslator.setSources({});
+    }
     installTranslator(&_brandTranslator);
 
     if (_qmlAppEngine) {

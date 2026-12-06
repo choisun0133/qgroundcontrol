@@ -14,6 +14,15 @@ on:
   merge_group:
   workflow_dispatch:
     inputs:
+      editions:
+        description: 'AeroResearch editions to build (pushes build the developer edition only)'
+        required: false
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - user
+          - dev+user
       build_type:
         description: 'Build type'
         required: false
@@ -68,8 +77,9 @@ jobs:
         build_type: ['${{ inputs.build_type || ''Release'' }}']
         # AeroResearch fork: AMD64 only (ARM64 legs removed to stay within GitHub Actions usage limits)
         variant: [amd64]
-        # AeroResearch: developer edition (full setup/parameters) and user edition (operators, no parameter editing)
-        edition: [dev, user]
+        # AeroResearch: developer edition (full setup/parameters) and user edition (operators, no parameter
+        # editing). Pushes build dev only; the user edition is built on request (manual run: editions=user)
+        edition: ${{ fromJSON(inputs.editions == 'user' && '["user"]' || (inputs.editions == 'dev+user' && '["dev","user"]' || '["dev"]')) }}
         # AeroResearch: brand builds — AeroResearch GCS and the 대영M&S GCS customer edition
         brand: [aero, daeyoung]
         # The 대영M&S legs only build when the commit message contains "[daeyoung]" (or on a manual run)
