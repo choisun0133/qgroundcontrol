@@ -103,6 +103,31 @@ DECLARE_SETTINGGROUP(App, "")
     bool userHasModifiedSavePath = !savePathFact->rawValue().toString().isEmpty() || !_nameToMetaDataMap[savePathName]->rawDefaultValue().toString().isEmpty();
 #endif
 
+#if !defined(Q_OS_ANDROID) && !defined(Q_OS_IOS)
+    // AeroResearch: the data folder is named after the product, not the internal app name
+    // ("QGroundControl Daily"). An existing default folder is renamed once so missions, logs and
+    // videos move with it; a folder the user picked is left alone.
+    if (!QGC::runningUnitTests() && !qgcApp()->simpleBootTest()
+            && _nameToMetaDataMap[savePathName]->rawDefaultValue().toString().isEmpty()) {
+        const QDir documentsDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
+        const QString internalDefault = documentsDir.filePath(appName);
+        const QString productDefault = documentsDir.filePath(QCoreApplication::applicationDisplayName());
+        const QString current = savePathFact->rawValue().toString();
+        const bool usingDefault = current.isEmpty() || QDir::cleanPath(current) == QDir::cleanPath(internalDefault);
+        if (usingDefault && !QCoreApplication::applicationDisplayName().isEmpty() && productDefault != internalDefault) {
+            QString newPath = productDefault;
+            if (QDir(internalDefault).exists() && !QDir(productDefault).exists()) {
+                if (!QDir().rename(internalDefault, productDefault)) {
+                    qCWarning(AppSettingsLog) << "Could not rename" << internalDefault << "to" << productDefault << "- keeping it";
+                    newPath = internalDefault;
+                }
+            }
+            savePathFact->setRawValue(newPath);
+            userHasModifiedSavePath = true;
+        }
+    }
+#endif
+
     if (!userHasModifiedSavePath) {
 #if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
     #ifdef Q_OS_IOS
