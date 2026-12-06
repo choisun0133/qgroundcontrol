@@ -133,6 +133,7 @@ jobs:
             -DQGC_ENABLE_GST_VIDEOSTREAMING=${{ matrix.gstreamer && 'ON' || 'OFF' }}
             -DQGC_AERO_USER_EDITION=${{ matrix.edition == 'user' && 'ON' || 'OFF' }}
             -DQGC_AERO_BRAND=${{ matrix.brand }}
+            -DQGC_AERO_VWORLD_TILE_KEY=${{ secrets.AERO_VWORLD_TILE_KEY }}
             ${{ matrix.arch == 'win64_msvc2022_arm64_cross_compiled' && format('-DQT_HOST_PATH={0}', steps.build-setup.outputs.host_qt_root_dir) || '' }}
 
       - name: Resolve GStreamer root

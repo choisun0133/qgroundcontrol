@@ -70,7 +70,11 @@ const QList<SharedMapProvider> UrlFactory::_providers = {
 
     std::make_shared<CustomURLMapProvider>(),
 
-    std::make_shared<CopernicusElevationProvider>()
+    std::make_shared<CopernicusElevationProvider>(),
+
+    // Appended last so the Qt map ids of the providers above stay unchanged
+    std::make_shared<VWorldGrayMapProvider>(),
+    std::make_shared<VWorldNightMapProvider>()
 };
 
 QString UrlFactory::getImageFormat(int qtMapId, QByteArrayView image)

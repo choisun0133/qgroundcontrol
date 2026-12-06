@@ -258,13 +258,13 @@ protected:
             imageFormat,
             averageSize,
             mapStyle)
-        , _mapTypeId(mapName) {}
+        , _mapTypeId(mapTypeId) {}
 
 private:
     QString _getURL(int x, int y, int zoom) const final;
 
-    const QString _mapTypeId;
-    const QString _mapUrl = QStringLiteral("http://api.vworld.kr/req/wmts/1.0.0/%1/%2/%3/%4/%5.%6");
+    const QString _mapTypeId;   // VWorld WMTS layer name (Base, Satellite, gray, midnight)
+    const QString _mapUrl = QStringLiteral("https://api.vworld.kr/req/wmts/1.0.0/%1/%2/%3/%4/%5.%6");
 };
 
 class VWorldStreetMapProvider : public VWorldMapProvider
@@ -289,4 +289,28 @@ public:
             QStringLiteral("jpeg"),
             QGC_AVERAGE_TILE_SIZE,
             MapProvider::SatelliteMapDay) {}
+};
+
+class VWorldGrayMapProvider : public VWorldMapProvider
+{
+public:
+    VWorldGrayMapProvider()
+        : VWorldMapProvider(
+            QStringLiteral("VWorld Gray Map"),
+            QStringLiteral("gray"),
+            QStringLiteral("png"),
+            QGC_AVERAGE_TILE_SIZE,
+            MapProvider::GrayStreetMap) {}
+};
+
+class VWorldNightMapProvider : public VWorldMapProvider
+{
+public:
+    VWorldNightMapProvider()
+        : VWorldMapProvider(
+            QStringLiteral("VWorld Night Map"),
+            QStringLiteral("midnight"),
+            QStringLiteral("png"),
+            QGC_AVERAGE_TILE_SIZE,
+            MapProvider::StreetMap) {}
 };
