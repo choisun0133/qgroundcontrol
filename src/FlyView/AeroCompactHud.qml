@@ -26,6 +26,9 @@ Item {
 
     function _f(v, d)   { return hud ? hud._fmt(v, d) : "—" }
     function _alt()     { return _f(hud ? hud._alt : NaN, 1) }
+    function _altU()    { return !!hud && !isNaN(hud._alt) ? hud._alt.toFixed(1) + " m" : "—" }
+    function _spdU()    { return !!hud && !isNaN(hud._speed) ? hud._speed.toFixed(1) + " m/s" : "—" }
+    readonly property bool _attOk:  !!hud && hud._attitudeOk
     function _spd()     { return _f(hud ? hud._speed : NaN, 1) }
     function _hdg()     { return hud ? hud._hdgText(hud._heading) : "—" }
     function _dir() {
@@ -46,7 +49,7 @@ Item {
         if (!hud || hud._groundState === "none") {
             return "—"
         }
-        return hud._groundState === "far" ? qsTr("범위 밖") : hud._fmt(hud._lidarGround, 1)
+        return hud._groundState === "far" ? qsTr("범위 밖") : hud._fmt(hud._lidarGround, 1) + " m"
     }
     readonly property color _gndColor:  hud ? hud._groundColor : _muted
     readonly property real  _gndOpacity: !!hud && hud._groundState === "danger" && !hud._blinkOn ? 0.35 : 1
@@ -59,11 +62,19 @@ Item {
         color:          root._muted
         font.pointSize: ScreenTools.smallFontPointSize
     }
-    component O: QGCLabel {        // outlined text for transparent styles
+    component O: QGCLabel {        // outlined text for transparent styles, on a dark backing
         font.family:    ScreenTools.fixedFontFamily
         style:          Text.Outline
         styleColor:     "#000000"
         color:          root._hudGreen
+        Rectangle {
+            z:              -1
+            anchors.centerIn: parent
+            width:          parent.paintedWidth + root._u * 0.6
+            height:         parent.paintedHeight + root._u * 0.2
+            radius:         root._u * 0.25
+            color:          Qt.rgba(0, 0, 0, 0.55)
+        }
     }
     component Glass: Rectangle {
         color:          root._glass
@@ -102,7 +113,7 @@ Item {
             spacing:            root._u * 0.15
             K { text: qsTr("고도 m") }
             V { text: root._alt(); font.pointSize: ScreenTools.mediumFontPointSize; font.bold: true }
-            V { text: root._vs(); color: !!root.hud && root.hud._climb < -0.05 ? "#F5C518" : "#3DDC84"; font.pointSize: ScreenTools.smallFontPointSize }
+            V { text: root._vs(); color: "#EEF1F3"; font.pointSize: ScreenTools.smallFontPointSize }
             K { text: qsTr("속도 m/s") }
             V { text: root._spd() }
             K { text: qsTr("방위") }
@@ -125,7 +136,7 @@ Item {
                 AeroHorizon {
                     Layout.preferredWidth:  root._u * 6
                     Layout.preferredHeight: root._u * 6
-                    roll: root._roll; pitch: root._pitch
+                    roll: root._roll; pitch: root._pitch; valid: root._attOk
                     shape: "circle"; rollScale: true; degSpan: 60
                 }
                 GridLayout {
@@ -135,11 +146,11 @@ Item {
                     K { text: qsTr("고도") }
                     RowLayout {
                         spacing: root._u * 0.3
-                        V { text: root._alt(); font.bold: true; font.pointSize: ScreenTools.mediumFontPointSize }
-                        V { text: root._vs(); font.pointSize: ScreenTools.smallFontPointSize; color: !!root.hud && root.hud._climb < -0.05 ? "#F5C518" : "#3DDC84" }
+                        V { text: root._altU(); font.bold: true; font.pointSize: ScreenTools.mediumFontPointSize }
+                        V { text: root._vs(); font.pointSize: ScreenTools.smallFontPointSize; color: "#EEF1F3" }
                     }
                     K { text: qsTr("속도") }
-                    V { text: root._spd() + " m/s" }
+                    V { text: root._spdU() }
                     K { text: qsTr("방위") }
                     V { text: root._dir() + " " + root._hdg() + "°" }
                     K { text: qsTr("지면") }
@@ -161,7 +172,7 @@ Item {
             AeroHorizon {
                 anchors.centerIn: parent
                 width: root._u * 6.4; height: width
-                roll: root._roll; pitch: root._pitch; shape: "circle"; degSpan: 60
+                roll: root._roll; pitch: root._pitch; valid: root._attOk; shape: "circle"; degSpan: 60
             }
             V { anchors.horizontalCenter: parent.horizontalCenter; y: root._u * 0.45; text: root._hdg() + "°" }
             Column {
@@ -171,7 +182,7 @@ Item {
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: root._u * 0.35
-                V { text: root._f(root.hud ? root.hud._alt : NaN, 0); anchors.horizontalCenter: parent.horizontalCenter }
+                V { text: root._alt(); anchors.horizontalCenter: parent.horizontalCenter }
                 K { text: "m"; anchors.horizontalCenter: parent.horizontalCenter }
             }
             V {
@@ -195,13 +206,13 @@ Item {
                 AeroHorizon {
                     Layout.preferredWidth:  root._u * 3.4
                     Layout.preferredHeight: root._u * 1.8
-                    roll: root._roll; pitch: root._pitch; shape: "rect"; ladder: false; degSpan: 40
+                    roll: root._roll; pitch: root._pitch; valid: root._attOk; shape: "rect"; ladder: false; degSpan: 40
                     cornerRadius: root._u * 0.25
                 }
-                RowLayout { spacing: root._u * 0.25; K { text: "ALT" } V { text: root._alt() } }
-                V { text: root._vs(); color: !!root.hud && root.hud._climb < -0.05 ? "#F5C518" : "#3DDC84" }
-                RowLayout { spacing: root._u * 0.25; K { text: "GS" } V { text: root._spd() } }
-                RowLayout { spacing: root._u * 0.25; K { text: "HDG" } V { text: root._hdg() } }
+                RowLayout { spacing: root._u * 0.25; K { text: qsTr("고도") } V { text: root._altU() } }
+                V { text: root._vs(); color: "#EEF1F3" }
+                RowLayout { spacing: root._u * 0.25; K { text: qsTr("속도") } V { text: root._spdU() } }
+                RowLayout { spacing: root._u * 0.25; K { text: qsTr("방위") } V { text: root._hdg() } }
                 RowLayout { spacing: root._u * 0.25; K { text: qsTr("지면") } V { text: root._gnd(); color: root._gndColor; opacity: root._gndOpacity } }
             }
         }
@@ -220,20 +231,22 @@ Item {
                 AeroHorizon {
                     Layout.preferredWidth:  root._u * 5
                     Layout.preferredHeight: root._u * 5
-                    roll: root._roll; pitch: root._pitch; shape: "circle"; degSpan: 60
+                    roll: root._roll; pitch: root._pitch; valid: root._attOk; shape: "circle"; degSpan: 60
                 }
                 ColumnLayout {
                     spacing: root._u * 0.1
-                    K { Layout.alignment: Qt.AlignHCenter; text: qsTr("지면까지 (라이다)") }
+                    readonly property bool noLidar: !root.hud || root.hud._groundState === "none"
+                    K { Layout.alignment: Qt.AlignHCenter; text: parent.noLidar ? qsTr("상대고도 (라이다 없음)") : qsTr("지면까지 (라이다)") }
                     V {
                         Layout.alignment:   Qt.AlignHCenter
-                        text:               root._gnd()
+                        text:               parent.noLidar ? root._altU() : root._gnd()
                         color:              root._gndColor
                         opacity:            root._gndOpacity
                         font.pointSize:     ScreenTools.largeFontPointSize * 1.3
                         font.bold:          true
                     }
                     Rectangle {
+                        visible:                !parent.noLidar
                         Layout.preferredWidth:  root._u * 7
                         Layout.preferredHeight: root._u * 0.3
                         radius:                 height / 2
@@ -245,9 +258,16 @@ Item {
                             width:      !!root.hud && root.hud._groundInRange ? parent.width * Math.min(1, root.hud._lidarGround / 20) : 0
                         }
                     }
+                    RowLayout {
+                        visible:            !parent.noLidar
+                        Layout.preferredWidth: root._u * 7
+                        K { text: "0" }
+                        Item { Layout.fillWidth: true }
+                        K { text: "20 m" }
+                    }
                     V {
                         Layout.alignment:   Qt.AlignHCenter
-                        text:               root._vs() + qsTr(" · 고도 ") + root._alt()
+                        text:               parent.noLidar ? root._vs() : root._vs() + qsTr(" · 고도 ") + root._altU()
                         font.pointSize:     ScreenTools.smallFontPointSize
                     }
                 }
@@ -263,7 +283,7 @@ Item {
             implicitHeight: root._u * 12
             AeroHorizon {
                 anchors.fill: parent
-                roll: root._roll; pitch: root._pitch; mode: "line"; shape: "rect"; degSpan: 50
+                roll: root._roll; pitch: root._pitch; valid: root._attOk; mode: "line"; shape: "rect"; degSpan: 50
                 lineColor: root._hudGreen; cornerRadius: 0
             }
             O { anchors.horizontalCenter: parent.horizontalCenter; y: 0; text: root._dir() + " " + root._hdg() + "°" }
@@ -293,7 +313,7 @@ Item {
             implicitHeight: root._u * 4.6
             AeroHorizon {
                 anchors.fill: parent
-                roll: root._roll; pitch: root._pitch; shape: "capsule"; ladder: false; degSpan: 30
+                roll: root._roll; pitch: root._pitch; valid: root._attOk; shape: "capsule"; ladder: false; degSpan: 30
                 overlay: 0.45
             }
             V { anchors.horizontalCenter: parent.horizontalCenter; y: root._u * 0.15; text: root._hdg() + "°"; font.pointSize: ScreenTools.smallFontPointSize }
@@ -312,7 +332,7 @@ Item {
                 Row {
                     anchors.right: parent.right; spacing: root._u * 0.3
                     V { text: root._alt(); font.pointSize: ScreenTools.mediumFontPointSize; font.bold: true }
-                    V { anchors.bottom: parent.bottom; text: root._vs(); font.pointSize: ScreenTools.smallFontPointSize; color: !!root.hud && root.hud._climb < -0.05 ? "#F5C518" : "#3DDC84" }
+                    V { anchors.bottom: parent.bottom; text: root._vs(); font.pointSize: ScreenTools.smallFontPointSize; color: "#EEF1F3" }
                 }
             }
         }
@@ -330,8 +350,8 @@ Item {
                 spacing:            root._u * 0.9
                 GridLayout {
                     columns: 2; rowSpacing: 0; columnSpacing: root._u * 0.3
-                    K { text: "H.S" } V { text: root._spd() }
-                    K { text: "V.S" } V { text: root._vs(); color: !!root.hud && root.hud._climb < -0.05 ? "#F5C518" : "#3DDC84" }
+                    K { text: qsTr("속도") } V { text: root._spd() }
+                    K { text: qsTr("상승") } V { text: root._vs(); color: "#EEF1F3" }
                 }
                 Item {
                     Layout.preferredWidth:  root._u * 4.6
@@ -339,7 +359,7 @@ Item {
                     AeroHorizon {
                         anchors.centerIn: parent
                         width: root._u * 4; height: width
-                        roll: root._roll; pitch: root._pitch; shape: "circle"; ladder: false; degSpan: 60; symbol: "dot"
+                        roll: root._roll; pitch: root._pitch; valid: root._attOk; shape: "circle"; ladder: false; degSpan: 60; symbol: "dot"
                     }
                     // heading arrow around the ball
                     Item {
@@ -350,7 +370,7 @@ Item {
                 }
                 GridLayout {
                     columns: 2; rowSpacing: 0; columnSpacing: root._u * 0.3
-                    K { text: "H" } V { text: root._alt() }
+                    K { text: qsTr("고도") } V { text: root._alt() }
                     K { text: qsTr("지면") } V { text: root._gnd(); color: root._gndColor; opacity: root._gndOpacity }
                 }
             }
@@ -366,23 +386,23 @@ Item {
             clip:           true
             AeroHorizon {
                 anchors.fill: parent
-                roll: root._roll; pitch: root._pitch; mode: "line"; shape: "rect"; degSpan: 40
+                roll: root._roll; pitch: root._pitch; valid: root._attOk; mode: "line"; shape: "rect"; degSpan: 40
                 lineColor: Qt.rgba(1, 1, 1, 0.55); symbol: "dot"
             }
             Column {
                 x: root._u * 0.8; y: root._u * 0.5
-                K { text: "ALT" }
+                K { text: qsTr("고도") }
                 V { text: root._alt(); font.pointSize: ScreenTools.largeFontPointSize * 1.4; font.weight: Font.Light }
             }
             Column {
                 anchors.right: parent.right; anchors.rightMargin: root._u * 0.8; y: root._u * 0.5
-                K { anchors.right: parent.right; text: "GS" }
+                K { anchors.right: parent.right; text: qsTr("속도") }
                 V { anchors.right: parent.right; text: root._spd(); font.pointSize: ScreenTools.largeFontPointSize * 1.4; font.weight: Font.Light }
             }
             RowLayout {
                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                 anchors.margins: root._u * 0.5
-                V { text: root._vs(); font.pointSize: ScreenTools.smallFontPointSize; color: !!root.hud && root.hud._climb < -0.05 ? "#F5C518" : "#3DDC84" }
+                V { text: root._vs(); font.pointSize: ScreenTools.smallFontPointSize; color: "#EEF1F3" }
                 Item { Layout.fillWidth: true }
                 V { text: root._hdg() + "°"; color: root._muted; font.pointSize: ScreenTools.smallFontPointSize }
                 Item { Layout.fillWidth: true }
@@ -401,7 +421,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: root._u * 0.2
                 width: root._u * 11; height: root._u * 7.6
-                roll: root._roll; pitch: root._pitch; shape: "semi"; rollScale: true; degSpan: 45
+                roll: root._roll; pitch: root._pitch; valid: root._attOk; shape: "semi"; rollScale: true; degSpan: 45
             }
             Column {
                 x: root._u * 0.5; anchors.bottom: parent.bottom; anchors.bottomMargin: root._u * 0.4
@@ -446,11 +466,12 @@ Item {
                         }
                     }
                     V { Layout.alignment: Qt.AlignHCenter; text: root._spd() }
+                    K { Layout.alignment: Qt.AlignHCenter; text: qsTr("0~15 m/s") }
                 }
                 AeroHorizon {
                     Layout.preferredWidth:  root._u * 6.4
                     Layout.preferredHeight: root._u * 7.6
-                    roll: root._roll; pitch: root._pitch; shape: "rect"; degSpan: 50; cornerRadius: root._u * 0.6
+                    roll: root._roll; pitch: root._pitch; valid: root._attOk; shape: "rect"; degSpan: 50; cornerRadius: root._u * 0.6
                     V { anchors.horizontalCenter: parent.horizontalCenter; y: root._u * 0.3; text: root._hdg() + "°"; style: Text.Outline; styleColor: "#000000" }
                 }
                 ColumnLayout {
@@ -473,6 +494,7 @@ Item {
                         }
                     }
                     V { Layout.alignment: Qt.AlignHCenter; text: root._alt() }
+                    K { Layout.alignment: Qt.AlignHCenter; text: qsTr("0~%1 m").arg(altBar.scaleTop) }
                 }
             }
         }
@@ -487,7 +509,7 @@ Item {
             AeroHorizon {
                 Layout.preferredWidth:  root._u * 11
                 Layout.preferredHeight: root._u * 11
-                roll: root._roll; pitch: root._pitch; shape: "circle"; mode: "real"
+                roll: root._roll; pitch: root._pitch; valid: root._attOk; shape: "circle"; mode: "real"
                 bezel: true; rollScale: true; symbol: "orange"; degSpan: 60
             }
         }
@@ -509,7 +531,7 @@ Item {
                 AeroHorizon {
                     anchors.centerIn: parent
                     width: parent.width - root._u * 0.5; height: width
-                    roll: root._roll; pitch: root._pitch; shape: "circle"; mode: "ball"; rollScale: true; degSpan: 70
+                    roll: root._roll; pitch: root._pitch; valid: root._attOk; shape: "circle"; mode: "ball"; rollScale: true; degSpan: 70
                     heading: root.hud ? root.hud._heading : NaN
                 }
             }
@@ -526,38 +548,31 @@ Item {
             AeroHorizon {
                 x: root._u * 3.2; y: root._u * 0.4
                 width: parent.width - root._u * 6.4; height: parent.height - root._u * 2.4
-                roll: root._roll; pitch: root._pitch; shape: "rect"; mode: "real"; rollScale: false; degSpan: 45
+                roll: root._roll; pitch: root._pitch; valid: root._attOk; shape: "rect"; mode: "real"; rollScale: false; degSpan: 45
                 cornerRadius: root._u * 0.3
             }
             // speed column
             Rectangle {
                 x: root._u * 0.3; y: root._u * 0.4; width: root._u * 2.7; height: parent.height - root._u * 2.4
                 color: "#0B0C0D"; border.color: "#3A3E43"; radius: root._u * 0.2
-                K { anchors.horizontalCenter: parent.horizontalCenter; y: root._u * 0.2; text: "GS" }
+                K { anchors.horizontalCenter: parent.horizontalCenter; y: root._u * 0.2; text: qsTr("속도") }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: root._u * 1.6
                     color: "#000000"; border.color: "#FFFFFF"
                     V { anchors.centerIn: parent; text: root._spd(); font.bold: true }
                 }
             }
-            // altitude column with the lidar ground band
+            // altitude column
             Rectangle {
                 id: altCol
                 anchors.right: parent.right; anchors.rightMargin: root._u * 0.3; y: root._u * 0.4
                 width: root._u * 2.7; height: parent.height - root._u * 2.4
                 color: "#0B0C0D"; border.color: "#3A3E43"; radius: root._u * 0.2; clip: true
-                Rectangle {
-                    visible: !!root.hud && root.hud._groundInRange
-                    width: parent.width
-                    y: visible ? Math.min(parent.height, parent.height / 2 + root.hud._lidarGround * root._u * 0.3) : parent.height
-                    height: parent.height - y
-                    color: Qt.rgba(0.48, 0.33, 0.2, 0.6)
-                }
-                K { anchors.horizontalCenter: parent.horizontalCenter; y: root._u * 0.2; text: "ALT" }
+                K { anchors.horizontalCenter: parent.horizontalCenter; y: root._u * 0.2; text: qsTr("고도") }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: root._u * 1.6
                     color: "#000000"; border.color: "#FFFFFF"
-                    V { anchors.centerIn: parent; text: root._f(root.hud ? root.hud._alt : NaN, 0); font.bold: true }
+                    V { anchors.centerIn: parent; text: root._alt(); font.bold: true }
                 }
                 V { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: root._u * 0.2; text: root._vs(); font.pointSize: ScreenTools.smallFontPointSize }
             }

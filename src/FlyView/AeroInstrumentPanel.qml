@@ -10,15 +10,20 @@ import QGroundControl.Controls
 Rectangle {
     id:             control
     implicitWidth:  _collapsed ? collapsedPill.width : (_full ? _u * 30 : Math.max(compactHud.implicitWidth, _u * 5))
-    implicitHeight: _collapsed ? collapsedPill.height : (_full ? mainColumn.implicitHeight + _pad * 2 : compactHud.implicitHeight + _headerH)
+    implicitHeight: _collapsed ? collapsedPill.height : (_full ? mainColumn.implicitHeight + _headerH + _pad : compactHud.implicitHeight + _headerH)
     radius:         _u * 0.5
     color:          _collapsed || !_full ? "transparent" : Qt.rgba(0.055, 0.059, 0.067, 0.94 * _userOpacity)
     border.color:   Qt.rgba(0.165, 0.176, 0.192, _userOpacity)
     border.width:   _collapsed || !_full ? 0 : 1
 
     // AeroResearch: user size / transparency / minimize (saved between runs)
-    scale:              _collapsed ? 1 : _userScale
+    scale:              _collapsed ? 1 : Math.min(_userScale, _fitScale)
     transformOrigin:    Item.BottomRight
+
+    // Never cover more than about half the window (small laptops, tablets)
+    readonly property real _fitScale: implicitHeight > 0 && implicitWidth > 0 && Window.height > 0
+                                      ? Math.max(0.4, Math.min((Window.height * 0.5) / implicitHeight, (Window.width * 0.42) / implicitWidth))
+                                      : 1
 
     property real _userScale:   prefs.panelScale
     property real _userOpacity: prefs.panelOpacity
@@ -95,6 +100,8 @@ Rectangle {
         return fact && !isNaN(fact.rawValue) ? fact.value : NaN
     }
 
+    // No attitude (disconnected / no data): horizons go grey instead of showing level flight
+    readonly property bool _attitudeOk: !isNaN(_roll) && !isNaN(_pitch)
     property real _roll:        _activeVehicle ? _num(_activeVehicle.roll) : NaN
     property real _pitch:       _activeVehicle ? _num(_activeVehicle.pitch) : NaN
     property real _heading:     _activeVehicle ? _num(_activeVehicle.heading) : NaN
@@ -228,7 +235,7 @@ Rectangle {
     ColumnLayout {
         id:         mainColumn
         x:          control._pad
-        y:          control._pad
+        y:          control._headerH
         width:      control.width - control._pad * 2
         spacing:    control._pad
         opacity:    control._userOpacity
@@ -256,7 +263,7 @@ Rectangle {
                 Layout.fillWidth:       true
                 Layout.fillHeight:      true
                 radius:                 control._u * 0.25
-                color:                  control._sky
+                color:                  control._attitudeOk ? control._sky : "#2A2D31"
                 border.color:           control._border
                 clip:                   true
 
@@ -264,8 +271,18 @@ Rectangle {
                 readonly property real rollDeg:  isNaN(control._roll) ? 0 : control._roll
                 readonly property real pitchDeg: isNaN(control._pitch) ? 0 : control._pitch
 
+                QGCLabel {
+                    anchors.centerIn:   parent
+                    visible:            !control._attitudeOk
+                    z:                  5
+                    text:               qsTr("자세 정보 없음")
+                    color:              "#C9CDD1"
+                    font.bold:          true
+                }
+
                 Item {
                     id:             horizonBody
+                    visible:        control._attitudeOk
                     width:          horizon.width * 3
                     height:         horizon.height * 4
                     x:              (horizon.width - width) / 2
@@ -354,6 +371,7 @@ Rectangle {
 
                 // Fixed aircraft symbol
                 Item {
+                    visible:        control._attitudeOk
                     anchors.centerIn: parent
                     width:  control._u * 7
                     height: control._u
@@ -431,7 +449,7 @@ Rectangle {
                     radius: width / 2
                     height: len
                     y:      control._climb >= 0 ? altTape.height / 2 - len : altTape.height / 2
-                    color:  control._climb > 0.2 ? "#3DDC84" : (control._climb < -0.2 ? "#F5C518" : "#5A6066")
+                    color:  Math.abs(control._climb) > 0.2 ? "#C9CDD1" : "#5A6066"
                     z:      3
                 }
             }
@@ -566,6 +584,31 @@ Rectangle {
         }
     }
 
+    // Low-ground warning for the compact styles: the full panel has its own red box
+    Rectangle {
+        id:                 groundBanner
+        anchors.right:      parent.right
+        anchors.bottom:     parent.top
+        anchors.bottomMargin: control._u * 0.3
+        visible:            !control._collapsed && !control._full && !control._showPrefs
+                            && (control._groundState === "warn" || control._groundState === "danger")
+        width:              bannerText.implicitWidth + control._u * 1.4
+        height:             control._u * 2.2
+        radius:             control._u * 0.4
+        color:              control._groundState === "danger" ? "#D93636" : "#F5C518"
+        opacity:            control._groundState === "danger" && !control._blinkOn ? 0.45 : 1
+        QGCLabel {
+            id:                 bannerText
+            anchors.centerIn:   parent
+            text:               control._groundState === "danger"
+                                ? qsTr("지면 %1 m · 위험").arg(control._fmt(control._lidarGround, 1))
+                                : qsTr("지면 %1 m · 주의").arg(control._fmt(control._lidarGround, 1))
+            color:              control._groundState === "danger" ? "#FFFFFF" : "#1A1400"
+            font.bold:          true
+            font.pointSize:     ScreenTools.mediumFontPointSize
+        }
+    }
+
     // Compact styles (all show the attitude)
     AeroCompactHud {
         id:             compactHud
@@ -575,6 +618,26 @@ Rectangle {
         hud:            control
         style:          control._full ? "card" : control._style
         opacity:        control._userOpacity
+    }
+
+    // Header strip holding the buttons, so they never float alone over the video
+    Rectangle {
+        anchors.left:   parent.left
+        anchors.right:  parent.right
+        anchors.top:    parent.top
+        height:         control._headerH
+        radius:         control._u * 0.5
+        visible:        !control._collapsed && !control._full
+        color:          Qt.rgba(0.055, 0.059, 0.067, 0.8 * control._userOpacity)
+    }
+    QGCLabel {
+        anchors.left:           parent.left
+        anchors.leftMargin:     control._u * 1.6
+        anchors.verticalCenter: gearButton.verticalCenter
+        visible:                !control._collapsed && control.width > control._u * 9
+        text:                   qsTr("계기판")
+        color:                  control._muted
+        font.pointSize:         ScreenTools.smallFontPointSize
     }
 
     // Gear button (top-right corner, always fully visible)
@@ -730,9 +793,8 @@ Rectangle {
     // Size / transparency controls
     Rectangle {
         anchors.right:      minimizeButton.left
-        // Compact styles are short and sit at the screen bottom: open the menu upwards
-        anchors.top:        control._full ? parent.top : undefined
-        anchors.bottom:     control._full ? undefined : parent.top
+        // Opens upwards so it never covers the instrument it is changing
+        anchors.bottom:     parent.top
         anchors.margins:    control._u * 0.15
         width:              prefsCol.implicitWidth + control._u
         height:             prefsCol.implicitHeight + control._u * 0.6
@@ -790,16 +852,63 @@ Rectangle {
             }
         }
         Flow {
-            Layout.preferredWidth:  prefsRow.implicitWidth
+            Layout.preferredWidth:  Math.max(prefsRow.implicitWidth, control._u * 24)
             spacing:                control._u * 0.3
             Repeater {
                 model: control._styleGroups[Math.max(0, Math.min(control._styleGroups.length - 1, control._pickGroup))].styles
-                QGCButton {
-                    text:           modelData.label
-                    heightFactor:   0.3
-                    checkable:      true
-                    checked:        control._style === modelData.key
-                    onClicked:      prefs.hudStyle = modelData.key
+                // Live mini preview of each style
+                Rectangle {
+                    width:          control._u * 7.4
+                    height:         control._u * 5.6
+                    radius:         control._u * 0.3
+                    color:          control._style === modelData.key ? Qt.rgba(control._accent.r, control._accent.g, control._accent.b, 0.25) : "#16181B"
+                    border.color:   control._style === modelData.key ? control._accent : "#2A2D31"
+                    border.width:   control._style === modelData.key ? 2 : 1
+
+                    Item {
+                        id:                 previewBox
+                        anchors.top:        parent.top
+                        anchors.topMargin:  control._u * 0.3
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width:              parent.width - control._u * 0.6
+                        height:             control._u * 3.8
+                        clip:               true
+                        Rectangle { anchors.fill: parent; color: "#3B5568"; radius: control._u * 0.2 }
+                        Item {
+                            readonly property real s: preview.implicitWidth > 0
+                                                      ? Math.min(previewBox.width / preview.implicitWidth, previewBox.height / preview.implicitHeight)
+                                                      : 1
+                            anchors.centerIn: parent
+                            width:  preview.implicitWidth * s
+                            height: preview.implicitHeight * s
+                            AeroCompactHud {
+                                id:                 preview
+                                visible:            modelData.key !== "full"
+                                scale:              parent.s
+                                transformOrigin:    Item.TopLeft
+                                hud:                control
+                                style:              modelData.key === "full" ? "card" : modelData.key
+                            }
+                        }
+                        QGCLabel {
+                            anchors.centerIn:   parent
+                            visible:            modelData.key === "full"
+                            text:               qsTr("기존")
+                            font.bold:          true
+                        }
+                    }
+                    QGCLabel {
+                        anchors.bottom:             parent.bottom
+                        anchors.bottomMargin:       control._u * 0.2
+                        anchors.horizontalCenter:   parent.horizontalCenter
+                        text:                       modelData.label
+                        font.pointSize:             ScreenTools.smallFontPointSize
+                    }
+                    MouseArea {
+                        anchors.fill:   parent
+                        cursorShape:    Qt.PointingHandCursor
+                        onClicked:      prefs.hudStyle = modelData.key
+                    }
                 }
             }
         }

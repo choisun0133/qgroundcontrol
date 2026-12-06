@@ -44,6 +44,8 @@ Item {
         AeroStatusGroup {
             anchors.top:    parent.top
             anchors.bottom: parent.bottom
+            // Narrow windows: drop the chips that only say "not used" (사용 안 함)
+            compact:        Window.width > 0 && Window.width < ScreenTools.defaultFontPixelHeight * 62
         }
 
         Repeater {
@@ -69,26 +71,28 @@ Item {
             }
         }
 
-        // AeroResearch: armed state at the far right of the toolbar
+        // AeroResearch: armed state at the far right of the toolbar (filled red pill while armed)
         Item {
             anchors.top:    parent.top
             anchors.bottom: parent.bottom
-            width:          armedLabel.contentWidth + ScreenTools.defaultFontPixelWidth * 2
+            width:          armedPill.width
             visible:        !!_activeVehicle
 
             Rectangle {
+                id:                     armedPill
                 anchors.verticalCenter: parent.verticalCenter
-                width:                  1
-                height:                 parent.height * 0.8
-                color:                  "#2A2D31"
-            }
-            QGCLabel {
-                id:                     armedLabel
-                anchors.right:          parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text:                   _activeVehicle && _activeVehicle.armed ? qsTr("시동 걸림") : qsTr("시동 꺼짐")
-                color:                  _activeVehicle && _activeVehicle.armed ? "#FF4D4D" : "#9BA1A6"
-                font.bold:              _activeVehicle && _activeVehicle.armed
+                width:                  armedLabel.contentWidth + ScreenTools.defaultFontPixelWidth * 2
+                height:                 ScreenTools.defaultFontPixelHeight * 1.8
+                radius:                 height / 2
+                color:                  _activeVehicle && _activeVehicle.armed ? "#D93636" : "transparent"
+                border.color:           _activeVehicle && _activeVehicle.armed ? "#D93636" : "#2A2D31"
+                QGCLabel {
+                    id:                 armedLabel
+                    anchors.centerIn:   parent
+                    text:               _activeVehicle && _activeVehicle.armed ? qsTr("시동 걸림") : qsTr("시동 꺼짐")
+                    color:              _activeVehicle && _activeVehicle.armed ? "#FFFFFF" : "#9BA1A6"
+                    font.bold:          true
+                }
             }
         }
     }

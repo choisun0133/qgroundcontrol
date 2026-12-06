@@ -10,7 +10,6 @@ Popup {
     id:             control
     parent:         Overlay.overlay
     x:              Math.round((parent.width - width) / 2)
-    y:              Math.round((parent.height - height) / 3)
     width:          _u * 22
     padding:        _u * 0.8
     modal:          true
@@ -39,8 +38,20 @@ Popup {
         radius:         control._u * 0.5
     }
 
-    contentItem: ColumnLayout {
-        spacing: control._u * 0.5
+    // Scrolls when the window is shorter than the tool list (laptops)
+    height:         Math.min(quickColumn.implicitHeight + topPadding + bottomPadding, parent.height - _u * 2)
+    y:              Math.max(_u, Math.round((parent.height - height) / 3))
+
+    contentItem: QGCFlickable {
+        clip:           true
+        contentWidth:   width
+        contentHeight:  quickColumn.implicitHeight
+        flickableDirection: Flickable.VerticalFlick
+
+    ColumnLayout {
+        id:         quickColumn
+        width:      parent.width
+        spacing:    control._u * 0.5
 
         RowLayout {
             Layout.fillWidth: true
@@ -156,11 +167,12 @@ Popup {
                     ColumnLayout {
                         Layout.fillWidth:   true
                         spacing:            0
-                        QGCLabel { text: modelData.label; font.bold: true }
-                        QGCLabel { text: modelData.sub; color: "#9BA1A6"; font.pointSize: ScreenTools.smallFontPointSize }
+                        QGCLabel { Layout.fillWidth: true; text: modelData.label; font.bold: true }
+                        QGCLabel { Layout.fillWidth: true; text: modelData.sub; color: "#9BA1A6"; wrapMode: Text.WordWrap; font.pointSize: ScreenTools.smallFontPointSize }
                     }
-                    // on/off pill
+                    // on/off pill (same right edge on every row)
                     Rectangle {
+                        Layout.alignment:       Qt.AlignRight | Qt.AlignVCenter
                         Layout.preferredWidth:  control._u * 3.2
                         Layout.preferredHeight: control._u * 1.4
                         radius:                 height / 2
@@ -546,5 +558,6 @@ Popup {
             font.pointSize:     ScreenTools.smallFontPointSize
             horizontalAlignment: Text.AlignHCenter
         }
+    }
     }
 }

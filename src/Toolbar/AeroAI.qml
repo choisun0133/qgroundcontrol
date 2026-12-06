@@ -65,7 +65,8 @@ QtObject {
     property Settings _saved: Settings {
         id:         saved
         category:   "AeroAI"
-        property string provider:       "openai"
+        // "" = never chosen: resolved once at start (see Component.onCompleted below)
+        property string provider:       ""
         property string aeroEndpoint:   ""
         property string apiKey:         ""
         property string claudeKey:      ""
@@ -79,6 +80,14 @@ QtObject {
         property string endpoint:       "https://api.openai.com/v1/responses"
         property bool   autoSummary:    true
         property bool   autoExplain:    false
+    }
+
+    // First start: PCs that already have an OpenAI key keep OpenAI, everyone else gets the
+    // company shared AI (no personal key needed)
+    Component.onCompleted: {
+        if (saved.provider === "") {
+            saved.provider = saved.apiKey !== "" ? "openai" : "aero"
+        }
     }
 
     readonly property string baseInstructions:

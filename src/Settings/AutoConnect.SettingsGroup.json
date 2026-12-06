@@ -7,7 +7,7 @@
             "shortDesc": "Automatically connect to vehicles detected on UDP network connections.",
             "longDesc": "If this option is enabled GroundControl will automatically connect to a vehicle which is detected on a UDP communication link.",
             "type": "bool",
-            "default": true,
+            "default": false,
             "label": "Automatically open a connection over UDP",
             "keywords": "auto connect,udp"
         },
@@ -25,7 +25,7 @@
             "shortDesc": "Automatically connect to SiK radio modules detected on serial/USB.",
             "longDesc": "If this option is enabled GroundControl will automatically connect to a vehicle which is detected on a SiK Radio communication link.",
             "type": "bool",
-            "default": true,
+            "default": false,
             "label": "Automatically connect to a SiK Radio",
             "keywords": "auto connect,sik radio"
         },

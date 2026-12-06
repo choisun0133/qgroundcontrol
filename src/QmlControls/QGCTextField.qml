@@ -10,6 +10,7 @@ TextField {
     color:              qgcPal.textFieldText
     selectionColor:     qgcPal.textFieldText
     selectedTextColor:  qgcPal.textField
+    placeholderTextColor: Qt.rgba(qgcPal.textFieldText.r, qgcPal.textFieldText.g, qgcPal.textFieldText.b, 0.45)
     activeFocusOnPress: true
     antialiasing:       true
     font.pointSize:     ScreenTools.defaultFontPointSize

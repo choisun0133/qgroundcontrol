@@ -222,6 +222,9 @@ Rectangle {
         color:          control._accent
     }
 
+    // Short windows (laptops): smaller logo so the 연결 button stays on screen without scrolling
+    readonly property bool _short: height < ScreenTools.defaultFontPixelHeight * 44
+
     QGCFlickable {
         anchors.fill:       parent
         contentWidth:       width
@@ -239,14 +242,14 @@ Rectangle {
             // Dark disc keeps the mark readable over the line art
             Rectangle {
                 Layout.alignment:       Qt.AlignHCenter
-                Layout.preferredHeight: ScreenTools.defaultFontPixelHeight * 6.6
+                Layout.preferredHeight: ScreenTools.defaultFontPixelHeight * (control._short ? 3.4 : 6.6)
                 Layout.preferredWidth:  Layout.preferredHeight
                 radius:                 width / 2
                 color:                  control.color
 
                 QGCVectorImage {
                     anchors.centerIn:   parent
-                    width:              ScreenTools.defaultFontPixelHeight * 6
+                    width:              ScreenTools.defaultFontPixelHeight * (control._short ? 3.1 : 6)
                     height:             width
                     source:             "/res/QGCLogoFull.svg"
                 }
@@ -261,6 +264,7 @@ Rectangle {
             }
             QGCLabel {
                 Layout.alignment:   Qt.AlignHCenter
+                visible:            !control._short
                 text:               "GROUND CONTROL"
                 color:              control._accent
                 font.bold:          true
@@ -270,7 +274,7 @@ Rectangle {
             // ---- Connection card ----
             Rectangle {
                 Layout.fillWidth:       true
-                Layout.topMargin:       ScreenTools.defaultFontPixelHeight
+                Layout.topMargin:       control._short ? 0 : ScreenTools.defaultFontPixelHeight
                 Layout.preferredHeight: card.height + control._margin * 2
                 radius:                 ScreenTools.defaultFontPixelWidth
                 color:                  Qt.rgba(0.07, 0.08, 0.09, 0.55)
