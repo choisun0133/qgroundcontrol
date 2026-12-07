@@ -79,12 +79,9 @@ jobs:
           # Developer edition: full vehicle setup / parameters. User edition: operators, no parameter editing
           win=$(find dl -path 'dl/win/*' -iname '*.exe' | head -1)
           winuser=$(find dl -path 'dl/winuser/*' -iname '*.exe' | head -1)
+          # Always "Developer": the in-app updater manifest (update-aero-dev.json) points at that name
           if [ -n "$win" ]; then
-            if [ -n "$winuser" ]; then
-              cp "$win" "out/AeroResearchGCS-1.6.40-Windows-x64${SUFFIX}-Developer-Setup.exe"
-            else
-              cp "$win" "out/AeroResearchGCS-1.6.40-Windows-x64${SUFFIX}-Setup.exe"
-            fi
+            cp "$win" "out/AeroResearchGCS-1.6.40-Windows-x64${SUFFIX}-Developer-Setup.exe"
           fi
           [ -n "$winuser" ] && cp "$winuser" "out/AeroResearchGCS-1.6.40-Windows-x64${SUFFIX}-User-Setup.exe"
           dywin=$(find dl -path 'dl/dywin/*' -iname '*.exe' | head -1)
