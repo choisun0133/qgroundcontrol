@@ -35,7 +35,9 @@ Item {
     property bool _altInput:        action === guidedController.actionChangeAlt
     property bool _quickConfirm:    action === guidedController.actionPause || _altInput
     // 시동: one press opens a centred 예/아니요 dialog right away (no hold). Force arm keeps the hold.
-    property bool _yesNo:           action === guidedController.actionArm
+    // Centred 예/아니요 popup: arm (then 3·2·1 countdown) and mission start (runs on 예)
+    property bool _isArm:           action === guidedController.actionArm
+    property bool _yesNo:           _isArm || action === guidedController.actionStartMission
     property real _altMin:          0
     property real _altMax:          120
     property real _altCurrent:      NaN
@@ -238,7 +240,11 @@ Item {
             mapIndicator = undefined
         }
         if (success) {
-            doneToast.show(title)
+            if (act === guidedController.actionStartMission) {
+                missionBanner.showBanner()
+            } else {
+                doneToast.show(title)
+            }
         }
     }
 
@@ -528,10 +534,10 @@ Item {
                     id:                     quickConfirmButton
                     Layout.fillWidth:       true
                     Layout.preferredHeight: control._u * 2.6
-                    text:                   control._yesNo ? qsTr("예 · 시동") : qsTr("확인 · %1").arg(control.title)
+                    text:                   control._isArm ? qsTr("예 · 시동") : (control._yesNo ? qsTr("예 · 미션 시작") : qsTr("확인 · %1").arg(control.title))
                     enabled:                !control._altInput || control._altValid
                     opacity:                enabled ? 1 : 0.4
-                    onClicked:              control._yesNo ? control._startArmCountdown() : control._execute()
+                    onClicked:              control._isArm ? control._startArmCountdown() : control._execute()
 
                     background: Rectangle {
                         radius:         control._u * 0.4
@@ -646,6 +652,65 @@ Item {
         enabled:    control._count > 0
         ignoreUnknownSignals: true
         function onArmedChanged() { control._cancelArmCountdown() }
+    }
+
+    // Big centred "미션 비행 시작" after 예 on mission start; does not block the map
+    Popup {
+        id:             missionBanner
+        parent:         Overlay.overlay
+        x:              Math.round((parent.width - width) / 2)
+        y:              Math.round((parent.height - height) / 2)
+        modal:          false
+        focus:          false
+        closePolicy:    Popup.NoAutoClose
+        padding:        control._u * 2.2
+        opacity:        1
+
+        function showBanner() {
+            missionBannerFade.stop()
+            opacity = 1
+            open()
+            missionBannerTimer.restart()
+            QGroundControl.audioOutput.sayClip("mission_start", "Mission start")
+        }
+
+        background: Rectangle {
+            radius:         control._u * 1.2
+            color:          Qt.rgba(0.05, 0.06, 0.07, 0.88)
+            border.color:   "#22C55E"
+            border.width:   control._u * 0.35
+        }
+
+        contentItem: ColumnLayout {
+            spacing: control._u * 0.6
+            QGCLabel {
+                Layout.alignment:   Qt.AlignHCenter
+                text:               qsTr("미션 비행 시작")
+                color:              "#FFFFFF"
+                font.bold:          true
+                font.pointSize:     ScreenTools.largeFontPointSize * 2.4
+            }
+            QGCLabel {
+                Layout.alignment:   Qt.AlignHCenter
+                text:               qsTr("기체가 업로드된 경로를 따라 비행합니다")
+                color:              "#C9CDD2"
+                font.pointSize:     ScreenTools.mediumFontPointSize
+            }
+        }
+
+        Timer {
+            id:             missionBannerTimer
+            interval:       2200
+            onTriggered:    missionBannerFade.start()
+        }
+        NumberAnimation {
+            id:             missionBannerFade
+            target:         missionBanner
+            property:       "opacity"
+            to:             0
+            duration:       500
+            onFinished:     missionBanner.close()
+        }
     }
 
     Popup {

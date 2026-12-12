@@ -20,6 +20,7 @@ const Clip kClips[] = {
     { "count_3",                "삼" },
     { "count_2",                "이" },
     { "count_1",                "일" },
+    { "mission_start",          "미션 비행 시작" },
     // Flight modes
     { "mode_stabilize",         "안정 모드" },
     { "mode_althold",           "고도 유지 모드" },
