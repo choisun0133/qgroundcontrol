@@ -17,6 +17,9 @@ const Clip kClips[] = {
     { "disarmed",               "시동 꺼짐" },
     { "prearm_failed",          "시동 전 점검 실패" },
     { "arm_failed",             "시동 점검 실패" },
+    { "count_3",                "삼" },
+    { "count_2",                "이" },
+    { "count_1",                "일" },
     // Flight modes
     { "mode_stabilize",         "안정 모드" },
     { "mode_althold",           "고도 유지 모드" },

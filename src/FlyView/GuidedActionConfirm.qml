@@ -8,7 +8,8 @@ import QGroundControl.Controls
 // AeroResearch: guided action confirmation shown as a card next to the left tool strip.
 // Keeps the confirmDialog API used by GuidedActionsController (show/reset/confirmCancelled,
 // title/message/action/actionData/hideTrigger/mapIndicator/option*), but the action only
-// runs after the confirm button has been held until its progress bar fills.
+// runs after the confirm button has been held until its progress bar fills
+// (시동 is a centred 예/아니요 dialog instead, pause/altitude use plain buttons).
 Item {
     id:         control
     width:      0
@@ -33,6 +34,8 @@ Item {
     // Change altitude: typed target altitude + 확인/취소 (no slider, no hold)
     property bool _altInput:        action === guidedController.actionChangeAlt
     property bool _quickConfirm:    action === guidedController.actionPause || _altInput
+    // 시동: one press opens a centred 예/아니요 dialog right away (no hold). Force arm keeps the hold.
+    property bool _yesNo:           action === guidedController.actionArm
     property real _altMin:          0
     property real _altMax:          120
     property real _altCurrent:      NaN
@@ -118,7 +121,7 @@ Item {
         if (action === g.actionArm || action === g.actionTakeoff || action === g.actionStartMission) {
             var lock = v.gps ? v.gps.lock.rawValue : 0
             var count = v.gps ? v.gps.count.rawValue : 0
-            var lockText = lock >= 6 ? "RTK Fix" : (lock === 5 ? "RTK Float" : (lock >= 3 ? "GPS 3D" : qsTr("위치 없음")))
+            var lockText = lock >= 6 ? "RTK Fix" : (lock === 5 ? "RTK Float" : (lock >= 3 ? "3D" : qsTr("위치 없음")))
             list.push({ text: qsTr("GPS %1 · 위성 %2개").arg(lockText).arg(count), color: lock >= 3 ? _green : _red })
             if (v.batteries && v.batteries.count > 0) {
                 var pct = v.batteries.get(0).percentRemaining.rawValue
@@ -145,7 +148,7 @@ Item {
     }
 
     function show(immediate) {
-        if (immediate) {
+        if (immediate || action === guidedController.actionArm) {
             _reallyShow()
         } else {
             // Delay a little so other state changes settle first and only the final state shows
@@ -252,11 +255,12 @@ Item {
         id:             card
         parent:         Overlay.overlay
         visible:        control.visible
-        modal:          false
+        modal:          control._yesNo
+        dim:            control._yesNo
         focus:          false
         closePolicy:    Popup.NoAutoClose
-        x:              control._u * 6.2
-        y:              ScreenTools.toolbarHeight + control._u * 0.8
+        x:              control._yesNo ? Math.round((parent.width - width) / 2) : control._u * 6.2
+        y:              control._yesNo ? Math.round((parent.height - height) / 2) : ScreenTools.toolbarHeight + control._u * 0.8
         width:          control._u * 21
         padding:        control._u * 0.9
 
@@ -477,7 +481,7 @@ Item {
             // Hold-to-confirm: the bar fills while held, the action runs when it is full
             DelayButton {
                 id:                     holdButton
-                visible:                !control._quickConfirm
+                visible:                !control._quickConfirm && !control._yesNo
                 Layout.fillWidth:       true
                 Layout.preferredHeight: control._u * 2.6
                 delay:                  1500
@@ -507,26 +511,26 @@ Item {
                 }
             }
 
-            // Pause: plain confirm / cancel
+            // Pause / altitude: plain confirm / cancel. 시동: 예 / 아니요
             RowLayout {
                 Layout.fillWidth:   true
-                visible:            control._quickConfirm
+                visible:            control._quickConfirm || control._yesNo
                 spacing:            control._u * 0.5
 
                 QGCButton {
                     Layout.fillWidth:       true
                     Layout.preferredHeight: control._u * 2.6
-                    text:                   qsTr("취소")
+                    text:                   control._yesNo ? qsTr("아니요") : qsTr("취소")
                     onClicked:              control.confirmCancelled()
                 }
                 Button {
                     id:                     quickConfirmButton
                     Layout.fillWidth:       true
                     Layout.preferredHeight: control._u * 2.6
-                    text:                   qsTr("확인 · %1").arg(control.title)
+                    text:                   control._yesNo ? qsTr("예 · 시동") : qsTr("확인 · %1").arg(control.title)
                     enabled:                !control._altInput || control._altValid
                     opacity:                enabled ? 1 : 0.4
-                    onClicked:              control._execute()
+                    onClicked:              control._yesNo ? control._startArmCountdown() : control._execute()
 
                     background: Rectangle {
                         radius:         control._u * 0.4
@@ -544,13 +548,271 @@ Item {
 
             QGCLabel {
                 Layout.fillWidth:       true
-                visible:                !control._quickConfirm
+                visible:                !control._quickConfirm && !control._yesNo
                 horizontalAlignment:    Text.AlignHCenter
                 text:                   holdButton.pressed ? qsTr("계속 누르고 있으세요 · 손을 떼면 취소됩니다") : qsTr("버튼을 누르고 있으면 바가 차오르고, 끝까지 차면 실행됩니다")
                 color:                  "#6E757B"
                 font.pointSize:         ScreenTools.smallFontPointSize
                 wrapMode:               Text.WordWrap
             }
+        }
+    }
+
+    // ---------------- 시동 countdown (big 3·2·1 in the middle of the screen) ----------------
+    property int    _count:         0
+    property var    _countVehicle:  null
+    property int    _countAction:   0
+    property var    _countData
+
+    function _startArmCountdown() {
+        _countVehicle = _activeVehicle
+        _countAction = action
+        _countData = actionData
+        if (!_countVehicle || _countVehicle.armed) {
+            confirmCancelled()
+            return
+        }
+        visible = false
+        guidedValueSlider.visible = false
+        _count = 3
+        countOverlay.open()
+        countTimer.restart()
+        QGroundControl.audioOutput.sayClip("count_3", "3")
+    }
+
+    function _cancelArmCountdown() {
+        countTimer.stop()
+        _count = 0
+        _countVehicle = null
+        countOverlay.close()
+        confirmCancelled()
+    }
+
+    function _finishArmCountdown() {
+        countTimer.stop()
+        countOverlay.close()
+        var vehicle = _countVehicle
+        _count = 0
+        _countVehicle = null
+        // Re-check at zero: same vehicle still connected and not armed yet
+        if (!vehicle || vehicle !== _activeVehicle || vehicle.armed) {
+            confirmCancelled()
+            return
+        }
+        hideTrigger = false
+        if (guidedController.executeAction(_countAction, _countData, 0, false)) {
+            armResult.watch(vehicle)
+        } else {
+            armResult.fail(qsTr("시동 명령을 보내지 못했습니다"))
+        }
+    }
+
+    Timer {
+        id:         countTimer
+        interval:   1000
+        repeat:     true
+        onTriggered: {
+            control._count--
+            if (control._count <= 0) {
+                control._finishArmCountdown()
+            } else {
+                QGroundControl.audioOutput.sayClip("count_" + control._count, String(control._count))
+            }
+        }
+    }
+
+    // Vehicle lost or switched during the countdown: cancel
+    Connections {
+        target: QGroundControl.multiVehicleManager
+        enabled: control._count > 0
+        function onActiveVehicleChanged() { control._cancelArmCountdown() }
+    }
+
+    Popup {
+        id:             countOverlay
+        parent:         Overlay.overlay
+        width:          parent.width
+        height:         parent.height
+        modal:          true
+        dim:            false
+        focus:          true
+        closePolicy:    Popup.CloseOnEscape
+        padding:        0
+        onClosed: {
+            if (control._count > 0) {      // Esc
+                control._cancelArmCountdown()
+            }
+        }
+
+        background: Rectangle { color: Qt.rgba(0, 0, 0, 0.55) }
+
+        contentItem: Item {
+            ColumnLayout {
+                anchors.centerIn:   parent
+                spacing:            control._u * 1.2
+
+                QGCLabel {
+                    Layout.alignment:   Qt.AlignHCenter
+                    text:               qsTr("시동 준비 · 프로펠러에서 떨어지세요")
+                    color:              "#FFFFFF"
+                    font.bold:          true
+                    font.pointSize:     ScreenTools.largeFontPointSize
+                }
+
+                // Big number in a ring that empties each second
+                Item {
+                    Layout.alignment:       Qt.AlignHCenter
+                    Layout.preferredWidth:  control._u * 14
+                    Layout.preferredHeight: control._u * 14
+
+                    Rectangle {
+                        anchors.fill:   parent
+                        radius:         width / 2
+                        color:          Qt.rgba(0.05, 0.06, 0.07, 0.85)
+                        border.color:   "#2A2D31"
+                        border.width:   control._u * 0.5
+                    }
+                    Canvas {
+                        id:             ring
+                        anchors.fill:   parent
+                        property real fraction: 1
+                        onFractionChanged: requestPaint()
+                        onPaint: {
+                            var ctx = getContext("2d")
+                            ctx.reset()
+                            var w = control._u * 0.5
+                            ctx.strokeStyle = control._accent
+                            ctx.lineWidth = w
+                            ctx.lineCap = "round"
+                            ctx.beginPath()
+                            ctx.arc(width / 2, height / 2, width / 2 - w / 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fraction, false)
+                            ctx.stroke()
+                        }
+                        NumberAnimation on fraction {
+                            id:         ringAnim
+                            from:       1
+                            to:         0
+                            duration:   1000
+                            running:    false
+                        }
+                    }
+                    QGCLabel {
+                        id:                 countLabel
+                        anchors.centerIn:   parent
+                        text:               control._count > 0 ? control._count : ""
+                        color:              "#FFFFFF"
+                        font.family:        ScreenTools.fixedFontFamily
+                        font.bold:          true
+                        font.pixelSize:     control._u * 8
+                        onTextChanged: {
+                            if (countLabel.text !== "") {
+                                ringAnim.restart()
+                                countPulse.restart()
+                            }
+                        }
+                        SequentialAnimation on scale {
+                            id:         countPulse
+                            running:    false
+                            NumberAnimation { from: 1.35; to: 1.0; duration: 300; easing.type: Easing.OutCubic }
+                        }
+                    }
+                }
+
+                Button {
+                    id:                     countCancelButton
+                    Layout.alignment:       Qt.AlignHCenter
+                    Layout.preferredWidth:  control._u * 14
+                    Layout.preferredHeight: control._u * 3
+                    text:                   qsTr("취소")
+                    onClicked:              control._cancelArmCountdown()
+                    background: Rectangle {
+                        radius:         control._u * 0.5
+                        color:          countCancelButton.pressed ? "#B02A2A" : "#D93636"
+                    }
+                    contentItem: QGCLabel {
+                        text:                   countCancelButton.text
+                        horizontalAlignment:    Text.AlignHCenter
+                        verticalAlignment:      Text.AlignVCenter
+                        color:                  "#FFFFFF"
+                        font.bold:              true
+                        font.pointSize:         ScreenTools.largeFontPointSize
+                    }
+                }
+                QGCLabel {
+                    Layout.alignment:   Qt.AlignHCenter
+                    text:               qsTr("Esc 또는 취소를 누르면 시동하지 않습니다")
+                    color:              "#C9CDD1"
+                    font.pointSize:     ScreenTools.smallFontPointSize
+                }
+            }
+        }
+    }
+
+    // After the command: confirm the vehicle actually armed, else say so
+    QtObject {
+        id: armResult
+        property var vehicle: null
+        function watch(v) {
+            if (v.armed) {
+                doneToast.showText(qsTr("시동 걸림"))
+                return
+            }
+            vehicle = v
+            armWaitTimer.restart()
+        }
+        function fail(reason) {
+            vehicle = null
+            armWaitTimer.stop()
+            failToast.show(reason)
+        }
+    }
+    Connections {
+        target:     armResult.vehicle
+        ignoreUnknownSignals: true
+        function onArmedChanged() {
+            if (armResult.vehicle && armResult.vehicle.armed) {
+                armWaitTimer.stop()
+                armResult.vehicle = null
+                doneToast.showText(qsTr("시동 걸림"))
+            }
+        }
+    }
+    Timer {
+        id:         armWaitTimer
+        interval:   4000
+        onTriggered: armResult.fail(qsTr("시동이 걸리지 않았습니다 · 메시지 창에서 거부 이유를 확인하세요"))
+    }
+
+    Popup {
+        id:             failToast
+        parent:         Overlay.overlay
+        modal:          false
+        focus:          false
+        closePolicy:    Popup.NoAutoClose
+        x:              (parent.width - width) / 2
+        y:              ScreenTools.toolbarHeight + control._u * 0.8
+        padding:        control._u * 0.6
+
+        property string text
+        function show(t) {
+            text = t
+            open()
+            failTimer.restart()
+        }
+        background: Rectangle {
+            radius:         height / 2
+            color:          Qt.rgba(1, 0.3, 0.3, 0.16)
+            border.color:   control._red
+        }
+        contentItem: QGCLabel {
+            text:       "✕  " + failToast.text
+            color:      control._red
+            font.bold:  true
+        }
+        Timer {
+            id:             failTimer
+            interval:       5000
+            onTriggered:    failToast.close()
         }
     }
 
@@ -568,7 +830,10 @@ Item {
         property string text
 
         function show(actionTitle) {
-            text = qsTr("%1 명령을 보냈습니다").arg(actionTitle)
+            showText(qsTr("%1 명령을 보냈습니다").arg(actionTitle))
+        }
+        function showText(t) {
+            text = t
             open()
             toastTimer.restart()
         }
