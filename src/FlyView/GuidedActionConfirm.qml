@@ -568,7 +568,7 @@ Item {
         _countVehicle = _activeVehicle
         _countAction = action
         _countData = actionData
-        if (!_countVehicle || _countVehicle.armed) {
+        if (!_countVehicle || _countVehicle.armed || _commLost(_countVehicle)) {
             confirmCancelled()
             return
         }
@@ -578,6 +578,10 @@ Item {
         countOverlay.open()
         countTimer.restart()
         QGroundControl.audioOutput.sayClip("count_3", "3")
+    }
+
+    function _commLost(vehicle) {
+        return !vehicle || !vehicle.vehicleLinkManager || vehicle.vehicleLinkManager.communicationLost
     }
 
     function _cancelArmCountdown() {
@@ -594,8 +598,8 @@ Item {
         var vehicle = _countVehicle
         _count = 0
         _countVehicle = null
-        // Re-check at zero: same vehicle still connected and not armed yet
-        if (!vehicle || vehicle !== _activeVehicle || vehicle.armed) {
+        // Re-check at zero: same vehicle, link alive, not armed yet
+        if (!vehicle || vehicle !== _activeVehicle || vehicle.armed || _commLost(vehicle)) {
             confirmCancelled()
             return
         }
@@ -626,6 +630,13 @@ Item {
         target: QGroundControl.multiVehicleManager
         enabled: control._count > 0
         function onActiveVehicleChanged() { control._cancelArmCountdown() }
+    }
+    // Heartbeat lost (link still open, so the vehicle stays active): cancel too
+    Connections {
+        target:     control._countVehicle ? control._countVehicle.vehicleLinkManager : null
+        enabled:    control._count > 0
+        ignoreUnknownSignals: true
+        function onCommunicationLostChanged() { control._cancelArmCountdown() }
     }
 
     Popup {
