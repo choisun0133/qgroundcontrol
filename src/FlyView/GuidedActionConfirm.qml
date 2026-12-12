@@ -157,6 +157,7 @@ Item {
     }
 
     function reset() {
+        _stopArmCountdown()
         visible = false
         guidedValueSlider.visible = false
         hideTrigger = false
@@ -584,20 +585,21 @@ Item {
         return !vehicle || !vehicle.vehicleLinkManager || vehicle.vehicleLinkManager.communicationLost
     }
 
-    function _cancelArmCountdown() {
+    // Any cancel path (취소, Esc, hideTrigger from the controller, reset) ends the countdown
+    function _stopArmCountdown() {
         countTimer.stop()
         _count = 0
         _countVehicle = null
         countOverlay.close()
-        confirmCancelled()
+    }
+
+    function _cancelArmCountdown() {
+        confirmCancelled()      // reset() -> _stopArmCountdown()
     }
 
     function _finishArmCountdown() {
-        countTimer.stop()
-        countOverlay.close()
         var vehicle = _countVehicle
-        _count = 0
-        _countVehicle = null
+        _stopArmCountdown()
         // Re-check at zero: same vehicle, link alive, not armed yet
         if (!vehicle || vehicle !== _activeVehicle || vehicle.armed || _commLost(vehicle)) {
             confirmCancelled()
@@ -637,6 +639,13 @@ Item {
         enabled:    control._count > 0
         ignoreUnknownSignals: true
         function onCommunicationLostChanged() { control._cancelArmCountdown() }
+    }
+    // Armed from the RC (or anything else) during the countdown: nothing left to do
+    Connections {
+        target:     control._countVehicle
+        enabled:    control._count > 0
+        ignoreUnknownSignals: true
+        function onArmedChanged() { control._cancelArmCountdown() }
     }
 
     Popup {
