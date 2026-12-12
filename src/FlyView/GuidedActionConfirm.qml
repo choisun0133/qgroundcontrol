@@ -635,7 +635,7 @@ Item {
     }
     // Heartbeat lost (link still open, so the vehicle stays active): cancel too
     Connections {
-        target:     control._countVehicle ? control._countVehicle.vehicleLinkManager : null
+        target:     control._countVehicle && control._countVehicle.vehicleLinkManager ? control._countVehicle.vehicleLinkManager : null
         enabled:    control._count > 0
         ignoreUnknownSignals: true
         function onCommunicationLostChanged() { control._cancelArmCountdown() }
