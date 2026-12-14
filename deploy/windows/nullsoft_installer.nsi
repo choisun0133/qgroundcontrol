@@ -5,6 +5,8 @@ Unicode true
 !include "Win\COM.nsh"
 !include "Win\Propkey.nsh"
 !include "FileFunc.nsh"
+!include "StrFunc.nsh"
+${StrStr}
 
 RequestExecutionLevel admin
 
@@ -66,6 +68,30 @@ SetCompressor /SOLID /FINAL lzma
 
 Section "Install" SecMain
     SectionIn RO
+
+    ; AeroResearch: the in-app updater starts this installer and then quits the app. If the app is
+    ; still closing, the previous uninstaller cannot delete the locked files and RMDir /REBOOTOK
+    ; schedules them for deletion at the next reboot - which then deletes the freshly installed
+    ; program, leaving a broken desktop icon. Wait for the app to exit (force it after ~20 s).
+    StrCpy $R5 0
+waitForAppExit:
+    nsExec::ExecToStack 'tasklist /NH /FI "IMAGENAME eq ${EXENAME}.exe"'
+    Pop $R6
+    Pop $R7
+    ${StrStr} $R8 $R7 "${EXENAME}.exe"
+    StrCmp $R8 "" appExited
+    IntCmp $R5 0 0 +2 +2
+        DetailPrint "Waiting for ${APPNAME} to close..."
+    IntOp $R5 $R5 + 1
+    IntCmp $R5 40 forceAppExit
+    Sleep 500
+    Goto waitForAppExit
+forceAppExit:
+    DetailPrint "Closing ${APPNAME}..."
+    nsExec::Exec 'taskkill /F /IM "${EXENAME}.exe"'
+    Sleep 1500
+appExited:
+
     DetailPrint "Checking for 64 bit uninstaller"
     SetRegView 64
     ReadRegStr $R0 HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}" "UninstallString"
