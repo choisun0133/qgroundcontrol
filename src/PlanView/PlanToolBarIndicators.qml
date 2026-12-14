@@ -82,28 +82,31 @@ RowLayout {
         }
     }
 
-    function _storageClearButtonClicked() {
-        QGroundControl.showMessageDialog(root, qsTr("Clear"),
-                                     qsTr("Are you sure you want to remove all the items from the plan editor?"),
-                                     Dialog.Yes | Dialog.Cancel,
-                                     function() { _planMasterController.removeAll(); })
-    }
-
-    function _vehicleClearButtonClicked() {
-        QGroundControl.showMessageDialog(root, qsTr("Clear"),
-                                     qsTr("Are you sure you want to remove the plan from the vehicle and the plan editor?"),
-                                     Dialog.Yes | Dialog.Cancel,
-                                     function() {
-                                        _planMasterController.removeAllFromVehicle()
-                                     })
-    }
-
+    // AeroResearch: 전체 삭제 always empties the editor first, so a vehicle that does not answer
+    // (LTE delay, rejected clear) can no longer leave the plan stuck with an error. Clearing the
+    // mission stored on the vehicle is a separate, optional question and is not offered while armed.
     function _clearClicked() {
-        if (_planMasterController.offline) {
-            _storageClearButtonClicked();
-        } else {
-            _vehicleClearButtonClicked();
+        QGroundControl.showMessageDialog(root, qsTr("전체 삭제"),
+                                         qsTr("편집 중인 임무(웨이포인트·지오펜스·랠리 포인트)를 모두 지울까요?"),
+                                         Dialog.Yes | Dialog.Cancel,
+                                         function() {
+                                             _planMasterController.clearEditor()
+                                             Qt.callLater(_offerVehicleClear)   // after the first dialog has closed
+                                         })
+    }
+
+    function _offerVehicleClear() {
+        if (_planMasterController.offline || _planMasterController.syncInProgress) {
+            return
         }
+        var vehicle = QGroundControl.multiVehicleManager.activeVehicle
+        if (!vehicle || vehicle.armed) {
+            return
+        }
+        QGroundControl.showMessageDialog(root, qsTr("기체 임무 삭제"),
+                                         qsTr("편집 화면은 비웠습니다.\n기체에 저장된 임무도 지울까요? (아니요를 누르면 기체 임무는 그대로 둡니다)"),
+                                         Dialog.Yes | Dialog.No,
+                                         function() { _planMasterController.removeAllFromVehicle() })
     }
 
     QGCPalette { id: qgcPal }
