@@ -521,6 +521,13 @@ void PlanMasterController::removeAll(void)
     setUserSelectedManualCreation(false);
 }
 
+void PlanMasterController::clearEditor(void)
+{
+    removeAll();
+    // removeAll() only detaches the file when offline; an emptied editor must never save over the old file
+    _clearCurrentPlanFile();
+}
+
 void PlanMasterController::removeAllFromVehicle(void)
 {
     if (!offline()) {

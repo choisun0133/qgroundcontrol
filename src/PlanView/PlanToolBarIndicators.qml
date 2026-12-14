@@ -90,7 +90,7 @@ RowLayout {
                                          qsTr("편집 중인 임무(웨이포인트·지오펜스·랠리 포인트)를 모두 지울까요?"),
                                          Dialog.Yes | Dialog.Cancel,
                                          function() {
-                                             _planMasterController.removeAll()
+                                             _planMasterController.clearEditor()
                                              Qt.callLater(_offerVehicleClear)   // after the first dialog has closed
                                          })
     }

@@ -87,6 +87,7 @@ public:
 
     Q_INVOKABLE void removeAll(void); ///< Removes all from controller only, sync required to remove from vehicle
     Q_INVOKABLE void removeAllFromVehicle(void); ///< Removes all from vehicle and controller
+    Q_INVOKABLE void clearEditor(void); ///< AeroResearch: removes all from controller and detaches the plan file, vehicle untouched
 
     MissionController* missionController(void) { return &_missionController; }
     GeoFenceController* geoFenceController(void) { return &_geoFenceController; }
