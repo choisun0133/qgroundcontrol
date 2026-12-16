@@ -96,8 +96,10 @@ Rectangle {
     readonly property color _sky:       "#2F6FA8"
     readonly property color _ground:    "#7A5432"
 
+    // Always SI (m, m/s, deg): the labels and the ground warning thresholds are metric, so the
+    // operator's display-unit setting (ft, km/h) must not change the numbers shown here
     function _num(fact) {
-        return fact && !isNaN(fact.rawValue) ? fact.value : NaN
+        return fact && !isNaN(fact.rawValue) ? fact.rawValue : NaN
     }
 
     // No attitude (disconnected / no data): horizons go grey instead of showing level flight
