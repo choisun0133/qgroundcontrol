@@ -25,6 +25,7 @@ Item {
     property bool _flying:      _vehicle ? _vehicle.flying : false
     property bool _active:      globals.aeroKeyboardControlActive
     property bool _seenGuided:  false
+    property var  _ctrlVehicle: null    // vehicle keyboard control was started on (stop goes here)
     property bool _hasFocus:    keyInput.activeFocus
 
     // Pressed keys
@@ -76,9 +77,16 @@ Item {
     }
 
     function _sendStop() {
-        if (_vehicle) {
-            _vehicle.guidedModeSetBodyVelocity(0, 0, 0, 0)
+        if (_ctrlVehicle) {
+            _ctrlVehicle.guidedModeSetBodyVelocity(0, 0, 0, 0)
         }
+    }
+
+    // Modes where the vehicle is flying on its own: switching to GUIDED would cut the mission / return
+    function _autonomousMode(v) {
+        var mode = v.flightMode
+        return mode === v.missionFlightMode || mode === v.rtlFlightMode || mode === v.smartRTLFlightMode
+            || mode === v.landFlightMode || mode === v.followFlightMode
     }
 
     function _activate() {
@@ -92,7 +100,13 @@ Item {
             Qt.callLater(function() { globals.aeroKeyboardControlActive = false })
             return
         }
+        if (!_vehicle.guidedMode && _autonomousMode(_vehicle)) {
+            control._notify(qsTr("%1 모드로 비행 중이라 켜지 않았습니다. 먼저 일시정지(호버)한 뒤 켜세요.").arg(_vehicle.flightMode))
+            Qt.callLater(function() { globals.aeroKeyboardControlActive = false })
+            return
+        }
         _clearKeys()
+        _ctrlVehicle = _vehicle
         _seenGuided = _vehicle.guidedMode
         if (!_vehicle.guidedMode) {
             _vehicle.guidedMode = true
@@ -106,9 +120,10 @@ Item {
         _clearKeys()
         _sendStop()
         guidedWaitTimer.stop()
-        if (holdPosition && _vehicle && _vehicle.guidedMode && _vehicle.flying) {
-            _vehicle.pauseVehicle()
+        if (holdPosition && _ctrlVehicle && _ctrlVehicle === _vehicle && _ctrlVehicle.guidedMode && _ctrlVehicle.flying) {
+            _ctrlVehicle.pauseVehicle()
         }
+        _ctrlVehicle = null
         if (globals.aeroKeyboardControlActive) {
             globals.aeroKeyboardControlActive = false
         }
@@ -120,6 +135,7 @@ Item {
         } else {
             _clearKeys()
             _sendStop()
+            _ctrlVehicle = null
             guidedWaitTimer.stop()
         }
     }
@@ -169,8 +185,9 @@ Item {
         repeat:     true
         running:    control._active
         onTriggered: {
-            if (control._vehicle && control._vehicle.guidedMode) {
-                control._vehicle.guidedModeSetBodyVelocity(control._cmdForward, control._cmdRight, -control._cmdUp, control._cmdYaw)
+            var v = control._ctrlVehicle
+            if (v && v === control._vehicle && v.guidedMode) {
+                v.guidedModeSetBodyVelocity(control._cmdForward, control._cmdRight, -control._cmdUp, control._cmdYaw)
             }
         }
     }

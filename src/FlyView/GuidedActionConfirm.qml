@@ -570,6 +570,8 @@ Item {
     property var    _countVehicle:  null
     property int    _countAction:   0
     property var    _countData
+    property double _countLastRx:   0       // ms: last MAVLink message from _countVehicle
+    readonly property int _rxStaleMs: 2000  // heartbeat-loss detection takes ~3.5 s, too slow for a 3 s count
 
     function _startArmCountdown() {
         _countVehicle = _activeVehicle
@@ -581,6 +583,7 @@ Item {
         }
         visible = false
         guidedValueSlider.visible = false
+        _countLastRx = Date.now()
         _count = 3
         countOverlay.open()
         countTimer.restart()
@@ -589,6 +592,10 @@ Item {
 
     function _commLost(vehicle) {
         return !vehicle || !vehicle.vehicleLinkManager || vehicle.vehicleLinkManager.communicationLost
+    }
+
+    function _rxStale() {
+        return Date.now() - _countLastRx > _rxStaleMs
     }
 
     // Any cancel path (취소, Esc, hideTrigger from the controller, reset) ends the countdown
@@ -606,9 +613,14 @@ Item {
     function _finishArmCountdown() {
         var vehicle = _countVehicle
         _stopArmCountdown()
-        // Re-check at zero: same vehicle, link alive, not armed yet
+        // Re-check at zero: same vehicle, link alive (recent messages), not armed yet
         if (!vehicle || vehicle !== _activeVehicle || vehicle.armed || _commLost(vehicle)) {
             confirmCancelled()
+            return
+        }
+        if (_rxStale()) {
+            confirmCancelled()
+            armResult.fail(qsTr("기체 신호가 끊겨 시동하지 않았습니다"))
             return
         }
         hideTrigger = false
@@ -625,6 +637,11 @@ Item {
         repeat:     true
         onTriggered: {
             control._count--
+            if (control._count > 0 && control._rxStale()) {
+                control._cancelArmCountdown()
+                armResult.fail(qsTr("기체 신호가 끊겨 시동을 취소했습니다"))
+                return
+            }
             if (control._count <= 0) {
                 control._finishArmCountdown()
             } else {
@@ -652,6 +669,7 @@ Item {
         enabled:    control._count > 0
         ignoreUnknownSignals: true
         function onArmedChanged() { control._cancelArmCountdown() }
+        function onMessagesReceivedChanged() { control._countLastRx = Date.now() }
     }
 
     // Big centred "미션 비행 시작" after 예 on mission start; does not block the map
@@ -875,7 +893,7 @@ Item {
         focus:          false
         closePolicy:    Popup.NoAutoClose
         x:              (parent.width - width) / 2
-        y:              ScreenTools.toolbarHeight + control._u * 0.8
+        y:              Math.round(parent.height * 0.2)     // below the message pill and the comm-lost banner
         padding:        control._u * 0.6
 
         property string text
@@ -886,7 +904,7 @@ Item {
         }
         background: Rectangle {
             radius:         height / 2
-            color:          Qt.rgba(1, 0.3, 0.3, 0.16)
+            color:          Qt.rgba(0.07, 0.08, 0.09, 0.94)
             border.color:   control._red
         }
         contentItem: QGCLabel {
@@ -909,7 +927,7 @@ Item {
         focus:          false
         closePolicy:    Popup.NoAutoClose
         x:              (parent.width - width) / 2
-        y:              ScreenTools.toolbarHeight + control._u * 0.8
+        y:              Math.round(parent.height * 0.2)     // below the message pill and the comm-lost banner
         padding:        control._u * 0.6
 
         property string text
@@ -925,7 +943,7 @@ Item {
 
         background: Rectangle {
             radius:         height / 2
-            color:          Qt.rgba(0.24, 0.86, 0.52, 0.16)
+            color:          Qt.rgba(0.07, 0.08, 0.09, 0.94)
             border.color:   control._green
         }
         contentItem: QGCLabel {
