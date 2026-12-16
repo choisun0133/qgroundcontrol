@@ -81,7 +81,7 @@ Rectangle {
         anchors.left: qgcButton.right
         anchors.verticalCenter: parent.verticalCenter
         spacing: ScreenTools.defaultFontPixelHeight * 0.25
-        visible: !ScreenTools.isMobile
+        visible: !ScreenTools.isMobile && _root.width >= ScreenTools.defaultFontPixelHeight * 82
         width: visible ? implicitWidth : 0
 
         Image {
@@ -146,6 +146,8 @@ Rectangle {
                 anchors.bottom: parent.bottom
                 planMasterController: _root.planMasterController
                 showRallyPointsHelp: _root.showRallyPointsHelp
+                // Narrow screens (1366/1440): icon-only buttons so 다운로드 / 전체 삭제 stay on screen
+                compact: _root.width < ScreenTools.defaultFontPixelHeight * 100
                 onToolbarButtonClicked: _root.toolbarButtonClicked()
             }
         }

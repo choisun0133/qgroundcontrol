@@ -431,6 +431,12 @@ QLocale::Language AppSettings::_qLocaleLanguageEarlyAccess(void)
 {
     QSettings settings;
 
+    // AeroResearch: never set -> Korean, the default in App.SettingsGroup.json. Upstream fell back to
+    // the OS language here, so an English Windows PC came up in English while 설정 showed 한국어.
+    if (!settings.contains(qLocaleLanguageName)) {
+        return QLocale::Korean;
+    }
+
     // Note that the AppSettings group has no group name
     QLocale::Language localeLanguage = static_cast<QLocale::Language>(settings.value(qLocaleLanguageName).toInt());
     for (auto& languageInfo: _rgLanguageInfo) {

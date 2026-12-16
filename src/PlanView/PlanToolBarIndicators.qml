@@ -11,6 +11,7 @@ import QGroundControl.FactControls
 RowLayout {
     required property var planMasterController
     property bool showRallyPointsHelp: false
+    property bool compact: false             // AeroResearch: icon-only buttons on narrow screens
 
     signal toolbarButtonClicked()
 
@@ -113,7 +114,7 @@ RowLayout {
 
     QGCButton {
         objectName: "planToolbar_openButton"
-        text: qsTr("Open")
+        text: root.compact ? "" : qsTr("Open")
         iconSource: "/qmlimages/Plan.svg"
         enabled: !_planMasterController.syncInProgress
         onClicked: { toolbarButtonClicked(); _openButtonClicked() }
@@ -121,7 +122,7 @@ RowLayout {
 
     QGCButton {
         objectName: "planToolbar_saveButton"
-        text: qsTr("Save")
+        text: root.compact ? "" : qsTr("Save")
         iconSource: "/res/SaveToDisk.svg"
         enabled: !_syncInProgress && _hasPlanItems
         primary: _saveDirty
@@ -131,7 +132,7 @@ RowLayout {
     QGCButton {
         id: uploadButton
         objectName: "planToolbar_uploadButton"
-        text: qsTr("Upload")
+        text: root.compact ? "" : qsTr("Upload")
         iconSource: "/res/UploadToVehicle.svg"
         enabled: !_syncInProgress && _hasPlanItems && !_controllerOffline
         visible: !_syncInProgress
@@ -141,7 +142,7 @@ RowLayout {
 
     QGCButton {
         objectName: "planToolbar_downloadButton"
-        text: qsTr("Download")
+        text: root.compact ? "" : qsTr("Download")
         iconSource: "/res/Download.svg"
         enabled: !_syncInProgress && !_controllerOffline
         visible: !_syncInProgress
@@ -151,7 +152,7 @@ RowLayout {
 
     QGCButton {
         objectName: "planToolbar_clearButton"
-        text: qsTr("Clear")
+        text: root.compact ? "" : qsTr("Clear")
         iconSource: "/res/TrashCan.svg"
         enabled: !_syncInProgress
         onClicked: { toolbarButtonClicked(); _clearClicked() }

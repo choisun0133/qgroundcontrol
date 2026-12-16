@@ -81,7 +81,7 @@ Item {
                             Layout.fillHeight:      true
                             Layout.preferredWidth:  wordmarkColumn.width + ScreenTools.defaultFontPixelWidth * 2
                             // Narrow windows keep the logo only, so the status chips stay on screen
-                            visible:                !ScreenTools.isMobile && control.width >= ScreenTools.defaultFontPixelHeight * 70
+                            visible:                !ScreenTools.isMobile && control.width >= ScreenTools.defaultFontPixelHeight * 82   // 1440 px: room for the 시동 pill
 
                             MouseArea {
                                 anchors.fill:   parent
