@@ -145,6 +145,9 @@ option(QGC_NO_SERIAL_LINK "Disable serial port communication" OFF)
 
 option(QGC_ENABLE_GST_VIDEOSTREAMING "Enable GStreamer video backend" ON)
 set(QGC_AERO_VWORLD_TILE_KEY "" CACHE STRING "AeroResearch: VWorld relay tile key built into release builds (from a CI secret; never commit it)")
+# Read from the environment (CI secret AERO_RTSP_BASE_URL): the URL carries the camera account, so it is
+# never committed, and passing it through the environment avoids shell quoting of ':', '@', '?', '='.
+set(QGC_AERO_RTSP_BASE_URL "$ENV{AERO_RTSP_BASE_URL}" CACHE STRING "AeroResearch: default RTSP base URL for new installs (from a CI secret; never commit it)")
 option(QGC_AERO_USER_EDITION "AeroResearch user (operator) edition: no vehicle setup / parameter editing UI" OFF)
 option(QGC_GST_BUNDLE_ALL_PLUGINS "Windows: ship every GStreamer plugin from the SDK, not only the configured list" ON)
 

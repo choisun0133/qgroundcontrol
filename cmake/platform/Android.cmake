@@ -146,6 +146,9 @@ set_target_properties(${CMAKE_PROJECT_NAME}
 
 # Forward Python3_EXECUTABLE so per-ABI sub-configures use the same interpreter (jinja2 lives in workspace .venv, not hostedtoolcache python).
 list(APPEND QT_ANDROID_MULTI_ABI_FORWARD_VARS QGC_STABLE_BUILD QT_HOST_PATH Python3_EXECUTABLE)
+# AeroResearch: brand, edition and built-in keys must reach the armeabi-v7a sub-build too, or the
+# 32-bit libraries come out as the default brand with no VWorld key / RTSP base URL
+list(APPEND QT_ANDROID_MULTI_ABI_FORWARD_VARS QGC_AERO_BRAND QGC_AERO_USER_EDITION QGC_AERO_VWORLD_TILE_KEY QGC_AERO_RTSP_BASE_URL)
 
 # ----------------------------------------------------------------------------
 # Android OpenSSL Libraries
