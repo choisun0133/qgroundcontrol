@@ -26,8 +26,14 @@ Item {
 
     QGCPalette { id: qgcPal }
 
+    readonly property bool _multipleVehicles: QGroundControl.multiVehicleManager.vehicles.count > 1
+
     QGCFlickable {
-        anchors.fill:       parent
+        anchors.left:       parent.left
+        anchors.top:        parent.top
+        anchors.bottom:     parent.bottom
+        anchors.right:      armedPinned.visible ? armedPinned.left : parent.right
+        clip:               true
         contentWidth:       toolBarLayout.width
         flickableDirection: Flickable.HorizontalFlick
 
@@ -151,7 +157,7 @@ Item {
             Item {
                 id:     centerPanel
                 // center panel takes up all remaining space in toolbar between left and right panels
-                width:  Math.max(guidedActionConfirm.visible ? guidedActionConfirm.width : 0, control.width - (leftPanel.width + rightPanel.width))
+                width:  Math.max(guidedActionConfirm.visible ? guidedActionConfirm.width : 0, control.width - (armedPinned.visible ? armedPinned.width : 0) - (leftPanel.width + rightPanel.width))
                 height: parent.height
 
                 Rectangle {
@@ -183,6 +189,35 @@ Item {
                     id:     flyViewIndicators
                     height: parent.height
                 }
+            }
+        }
+    }
+
+    // AeroResearch: armed state pinned to the right edge, outside the scrolling row, so it can never be
+    // pushed off screen (e.g. by the vehicle selector when several vehicles are connected)
+    Rectangle {
+        id:             armedPinned
+        anchors.right:  parent.right
+        anchors.top:    parent.top
+        anchors.bottom: parent.bottom
+        width:          armedPill.width + ScreenTools.defaultFontPixelWidth * 1.6
+        color:          qgcPal.windowTransparent
+        visible:        !!_activeVehicle
+
+        Rectangle {
+            id:                     armedPill
+            anchors.centerIn:       parent
+            width:                  armedLabel.contentWidth + ScreenTools.defaultFontPixelWidth * 2
+            height:                 ScreenTools.defaultFontPixelHeight * 1.8
+            radius:                 height / 2
+            color:                  _activeVehicle && _activeVehicle.armed ? "#D93636" : "transparent"
+            border.color:           _activeVehicle && _activeVehicle.armed ? "#D93636" : "#2A2D31"
+            QGCLabel {
+                id:                 armedLabel
+                anchors.centerIn:   parent
+                text:               _activeVehicle && _activeVehicle.armed ? qsTr("시동 걸림") : qsTr("시동 꺼짐")
+                color:              _activeVehicle && _activeVehicle.armed ? "#FFFFFF" : "#9BA1A6"
+                font.bold:          true
             }
         }
     }

@@ -28,7 +28,9 @@ Rectangle {
                                                 maximumHeight,
                                                 topRightPanelColumnLayout.implicitHeight + topRightPanelColumnLayout.anchors.margins * 2
                                             )
-    property real  minimumHeight:           swipeViewContainer.implicitHeight
+    property real  minimumHeight:           _actionsOpen ? swipeViewContainer.implicitHeight : 0
+    // AeroResearch: group actions (select all / arm / start …) folded by default; the vehicle list stays
+    property bool  _actionsOpen:            false
     property real  maximumHeight
 
     QGCPalette { id: qgcPal }
@@ -82,8 +84,15 @@ Rectangle {
 
         }
 
+        QGCButton {
+            Layout.fillWidth:   true
+            text:               (topRightPanel._actionsOpen ? "▾ " : "▸ ") + qsTr("다중 기체 작업")
+            onClicked:          topRightPanel._actionsOpen = !topRightPanel._actionsOpen
+        }
+
         Rectangle {
             id:                     swipeViewContainer
+            visible:                topRightPanel._actionsOpen
             Layout.fillWidth:       true
             implicitHeight:         swipePages.implicitHeight
             implicitWidth:          swipePages.implicitWidth
