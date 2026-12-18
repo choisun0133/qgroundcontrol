@@ -393,6 +393,17 @@ void VehicleLinkManager::setPrimaryLinkByName(const QString &name)
     }
 }
 
+void VehicleLinkManager::disconnectLinkByName(const QString &name)
+{
+    for (const LinkInfo_t &linkInfo: _rgLinkInfo) {
+        const SharedLinkInterfacePtr link = linkInfo.link;
+        if (link && link->linkConfiguration() && (link->linkConfiguration()->name() == name)) {
+            LinkManager::instance()->disconnectLink(link.get());
+            return;
+        }
+    }
+}
+
 QStringList VehicleLinkManager::linkNames() const
 {
     QStringList rgNames;

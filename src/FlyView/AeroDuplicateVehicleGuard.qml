@@ -12,19 +12,6 @@ Item {
     id:         control
     visible:    false
 
-    property var _linkManager: QGroundControl.linkManager
-
-    function _findConfig(name) {
-        var configs = _linkManager.linkConfigurations
-        for (var i = 0; i < configs.count; i++) {
-            var cfg = configs.get(i)
-            if (cfg && cfg.name === name) {
-                return cfg
-            }
-        }
-        return null
-    }
-
     function _ask(vehicle, linkName) {
         QGroundControl.showMessageDialog(control,
             qsTr("같은 번호의 기체가 또 연결됨"),
@@ -35,9 +22,9 @@ Item {
                  + "아니요: 유지 (같은 기체의 예비 연결, 예: 무선 모뎀 + LTE)").arg(vehicle.id).arg(linkName),
             Dialog.Yes | Dialog.No,
             function() {
-                var cfg = control._findConfig(linkName)
-                if (cfg) {
-                    control._linkManager.disconnectLinkConfiguration(cfg)
+                // By the vehicle's own link list: auto-connected serial links have no saved configuration
+                if (vehicle && vehicle.vehicleLinkManager) {
+                    vehicle.vehicleLinkManager.disconnectLinkByName(linkName)
                 }
             })
     }
@@ -46,6 +33,7 @@ Item {
         model: QGroundControl.multiVehicleManager.vehicles
 
         delegate: QtObject {
+            id:     tracker
             required property var object
             property var known: []      // set once below: a binding would pick up the new link first
 
@@ -53,22 +41,25 @@ Item {
                 known = object && object.vehicleLinkManager ? object.vehicleLinkManager.linkNames.slice() : []
             }
 
-            property Connections watch: Connections {
-                target: object ? object.vehicleLinkManager : null
-                function onLinkNamesChanged() {
-                    var names = object.vehicleLinkManager.linkNames
-                    for (var i = 0; i < names.length; i++) {
-                        var name = names[i]
-                        if (known.indexOf(name) < 0) {
-                            var k = known.slice()
-                            k.push(name)
-                            known = k
-                            if (names.length > 1) {
-                                control._ask(object, name)
-                            }
-                        }
+            // linkNamesChanged comes before a removed link leaves the list, so compare after the
+            // event: names that appeared are asked about, names that went away are forgotten (a link
+            // that reconnects later is checked again)
+            function sync() {
+                if (!object || !object.vehicleLinkManager) {
+                    return
+                }
+                var names = object.vehicleLinkManager.linkNames.slice()
+                for (var i = 0; i < names.length; i++) {
+                    if (known.indexOf(names[i]) < 0 && names.length > 1) {
+                        control._ask(object, names[i])
                     }
                 }
+                known = names
+            }
+
+            property Connections watch: Connections {
+                target: object ? object.vehicleLinkManager : null
+                function onLinkNamesChanged() { Qt.callLater(function() { tracker.sync() }) }
             }
         }
     }

@@ -42,6 +42,9 @@ public:
     bool communicationLost() const { return _communicationLost; }
     bool communicationLostEnabled() const { return _communicationLostEnabled; }
     void setPrimaryLinkByName(const QString &name);
+    /// AeroResearch: drop one link of this vehicle by its configuration name (also auto-connected
+    /// serial links, whose configuration is not in LinkManager::linkConfigurations)
+    Q_INVOKABLE void disconnectLinkByName(const QString &name);
     void setCommunicationLostEnabled(bool communicationLostEnabled);
     void closeVehicle();
 
