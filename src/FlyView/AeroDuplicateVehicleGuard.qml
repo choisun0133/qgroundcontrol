@@ -12,7 +12,8 @@ Item {
     id:         control
     visible:    false
 
-    function _ask(vehicle, linkName) {
+    // expectedCount: links with this name when the question was asked (1 = a new name, 2+ = same name twice)
+    function _ask(vehicle, linkName, expectedCount) {
         QGroundControl.showMessageDialog(control,
             qsTr("같은 번호의 기체가 또 연결됨"),
             qsTr("기체 %1이(가) 새 연결 '%2'로도 들어왔습니다.\n\n"
@@ -23,7 +24,19 @@ Item {
             Dialog.Yes | Dialog.No,
             function() {
                 // By the vehicle's own link list: auto-connected serial links have no saved configuration
-                if (vehicle && vehicle.vehicleLinkManager) {
+                if (!vehicle || !vehicle.vehicleLinkManager) {
+                    return
+                }
+                // Only while the duplicate is still there: if the new link already went away, the
+                // remaining link of that name is the original one and must stay
+                var names = vehicle.vehicleLinkManager.linkNames
+                var count = 0
+                for (var i = 0; i < names.length; i++) {
+                    if (names[i] === linkName) {
+                        count++
+                    }
+                }
+                if (names.length > 1 && (count > 1 || count === 1 && expectedCount === 1)) {
                     vehicle.vehicleLinkManager.disconnectLinkByName(linkName)
                 }
             })
@@ -56,7 +69,7 @@ Item {
                     if (k >= 0) {
                         left.splice(k, 1)
                     } else if (names.length > 1) {
-                        control._ask(object, names[i])
+                        control._ask(object, names[i], names.filter(n => n === names[i]).length)
                     }
                 }
                 known = names
