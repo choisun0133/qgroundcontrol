@@ -49,8 +49,13 @@ Item {
                     return
                 }
                 var names = object.vehicleLinkManager.linkNames.slice()
+                // Count per name: two different links may carry the same name
+                var left = known.slice()
                 for (var i = 0; i < names.length; i++) {
-                    if (known.indexOf(names[i]) < 0 && names.length > 1) {
+                    var k = left.indexOf(names[i])
+                    if (k >= 0) {
+                        left.splice(k, 1)
+                    } else if (names.length > 1) {
                         control._ask(object, names[i])
                     }
                 }

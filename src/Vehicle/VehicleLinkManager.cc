@@ -395,8 +395,9 @@ void VehicleLinkManager::setPrimaryLinkByName(const QString &name)
 
 void VehicleLinkManager::disconnectLinkByName(const QString &name)
 {
-    for (const LinkInfo_t &linkInfo: _rgLinkInfo) {
-        const SharedLinkInterfacePtr link = linkInfo.link;
+    // Newest first: links are appended, and the newest is the one the duplicate guard asks about
+    for (auto it = _rgLinkInfo.crbegin(); it != _rgLinkInfo.crend(); ++it) {
+        const SharedLinkInterfacePtr link = it->link;
         if (link && link->linkConfiguration() && (link->linkConfiguration()->name() == name)) {
             LinkManager::instance()->disconnectLink(link.get());
             return;
