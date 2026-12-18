@@ -65,23 +65,30 @@ ColumnLayout {
         parent:         Overlay.overlay
         x:              Math.round((parent.width - width) / 2)
         y:              Math.round((parent.height - height) / 4)
-        width:          Math.min(parent.width - control._u * 2, control._u * 34)
+        width:          Math.min(parent.width - control._u * 2, control._u * 40)
         padding:        control._u * 0.8
         modal:          true
         focus:          true
         closePolicy:    Popup.CloseOnEscape
 
         property var _links: [ qsTr("(자동 전환 안 함)") ]
+        // Per row: 에어로 서버 = device key appended to the base URL, 일반 RTSP = complete rtsp:// URL
+        readonly property var _kinds: [ qsTr("에어로 서버"), qsTr("일반 RTSP") ]
+
+        function _kindOf(value) {
+            return aeroVideo.isFullUrl(value) ? "rtsp" : "aero"
+        }
 
         function openEditor() {
             baseField.text = aeroVideo.baseUrl
+            _err = ""
             rows.clear()
             for (var i = 0; i < aeroVideo.entries.length; i++) {
                 var e = aeroVideo.entries[i]
-                rows.append({ name: e.name, value: e.value, link: e.link || "", wasSelected: e.name === aeroVideo.activeName })
+                rows.append({ name: e.name, value: e.value, link: e.link || "", kind: _kindOf(e.value), wasSelected: e.name === aeroVideo.activeName })
             }
             if (rows.count === 0) {
-                rows.append({ name: "", value: "", link: "", wasSelected: false })
+                rows.append({ name: "", value: "", link: "", kind: "aero", wasSelected: false })
             }
             var names = [ qsTr("(자동 전환 안 함)") ]
             var configs = QGroundControl.linkManager.linkConfigurations
@@ -95,10 +102,16 @@ ColumnLayout {
             open()
         }
 
+        property string _err: ""
+
         function save() {
             var list = []
             for (var i = 0; i < rows.count; i++) {
                 var r = rows.get(i)
+                if (r.kind === "rtsp" && r.value !== "" && !aeroVideo.isFullUrl(r.value)) {
+                    _err = qsTr("%1: 일반 RTSP는 rtsp:// 로 시작하는 전체 주소를 넣어 주세요").arg(r.name !== "" ? r.name : qsTr("%1번 줄").arg(i + 1))
+                    return
+                }
                 list.push({ name: r.name, value: r.value, link: r.link, wasSelected: r.wasSelected })
             }
             aeroVideo.baseUrl = aeroVideo.clean(baseField.text)
@@ -124,19 +137,28 @@ ColumnLayout {
 
             QGCLabel { text: qsTr("영상 주소 목록"); font.bold: true }
 
-            QGCLabel { text: qsTr("기본 주소 (디바이스 키 앞부분)") }
-            QGCTextField {
-                id:                 baseField
+            QGCLabel { text: qsTr("에어로 서버 기본 주소 (디바이스 키 앞부분)") }
+            RowLayout {
                 Layout.fillWidth:   true
-                echoMode:           activeFocus ? TextInput.Normal : TextInput.Password
-                placeholderText:    "rtsp://아이디:비번@서버:8554/경로?DeviceKey="
+                spacing:            control._u * 0.3
+                QGCTextField {
+                    id:                 baseField
+                    Layout.fillWidth:   true
+                    echoMode:           activeFocus ? TextInput.Normal : TextInput.Password
+                    placeholderText:    "rtsp://아이디:비번@서버:8554/경로?DeviceKey="
+                }
+                QGCButton {
+                    text:       qsTr("기본값")
+                    visible:    QGroundControl.aeroDefaultRtspBaseUrl !== ""
+                    onClicked:  baseField.text = QGroundControl.aeroDefaultRtspBaseUrl
+                }
             }
             QGCLabel {
                 Layout.fillWidth:   true
                 wrapMode:           Text.WordWrap
                 color:              "#9BA1A6"
                 font.pointSize:     ScreenTools.smallFontPointSize
-                text:               qsTr("각 줄의 값에 디바이스 키만 넣으면 기본 주소 뒤에 붙고, rtsp:// 로 시작하는 전체 주소를 넣으면 그 주소를 그대로 씁니다. "
+                text:               qsTr("종류가 \"에어로 서버\"면 디바이스 키만 넣습니다(기본 주소 뒤에 붙음). \"일반 RTSP\"면 rtsp:// 로 시작하는 전체 주소를 넣습니다. "
                                          + "연결을 고르면 그 연결로 기체가 접속할 때 이 영상으로 자동 전환됩니다.")
             }
 
@@ -144,7 +166,8 @@ ColumnLayout {
                 Layout.fillWidth:   true
                 spacing:            control._u * 0.3
                 QGCLabel { Layout.preferredWidth: control._u * 7; text: qsTr("이름");                 font.pointSize: ScreenTools.smallFontPointSize; color: "#9BA1A6" }
-                QGCLabel { Layout.fillWidth: true;                text: qsTr("디바이스 키 또는 전체 주소"); font.pointSize: ScreenTools.smallFontPointSize; color: "#9BA1A6" }
+                QGCLabel { Layout.preferredWidth: control._u * 7; text: qsTr("종류");                 font.pointSize: ScreenTools.smallFontPointSize; color: "#9BA1A6" }
+                QGCLabel { Layout.fillWidth: true;                text: qsTr("디바이스 키 / 전체 주소"); font.pointSize: ScreenTools.smallFontPointSize; color: "#9BA1A6" }
                 QGCLabel { Layout.preferredWidth: control._u * 8; text: qsTr("연결 시 자동");          font.pointSize: ScreenTools.smallFontPointSize; color: "#9BA1A6" }
                 Item     { Layout.preferredWidth: control._u * 2 }
             }
@@ -157,6 +180,7 @@ ColumnLayout {
                     required property string name
                     required property string value
                     required property string link
+                    required property string kind
 
                     Layout.fillWidth:   true
                     spacing:            control._u * 0.3
@@ -167,10 +191,16 @@ ColumnLayout {
                         placeholderText:        qsTr("예: AR-01")
                         onTextChanged:          rows.setProperty(index, "name", text)
                     }
+                    QGCComboBox {
+                        Layout.preferredWidth:  control._u * 7
+                        model:                  editor._kinds
+                        currentIndex:           kind === "rtsp" ? 1 : 0
+                        onActivated: (i) => { rows.setProperty(index, "kind", i === 1 ? "rtsp" : "aero") }
+                    }
                     QGCTextField {
                         Layout.fillWidth:   true
                         text:               value
-                        placeholderText:    qsTr("키 또는 rtsp://…")
+                        placeholderText:    kind === "rtsp" ? "rtsp://아이디:비번@주소:554/경로" : qsTr("디바이스 키")
                         echoMode:           activeFocus || !aeroVideo.isFullUrl(text) ? TextInput.Normal : TextInput.Password
                         onTextChanged:      rows.setProperty(index, "value", aeroVideo.clean(text))
                     }
@@ -190,7 +220,15 @@ ColumnLayout {
 
             QGCButton {
                 text:       qsTr("+ 영상 추가")
-                onClicked:  rows.append({ name: "", value: "", link: "", wasSelected: false })
+                onClicked:  rows.append({ name: "", value: "", link: "", kind: "aero", wasSelected: false })
+            }
+
+            QGCLabel {
+                Layout.fillWidth:   true
+                visible:            editor._err !== ""
+                text:               editor._err
+                color:              "#FF6B6B"
+                wrapMode:           Text.WordWrap
             }
 
             RowLayout {
