@@ -131,7 +131,7 @@ void ParameterManagerTest::_requestListMissingParamFail()
     arguments = spyProgress.takeFirst();
     QCOMPARE(arguments.count(), 1);
     QVERIFY(arguments.at(0).toFloat() > 0.0f);
-    expectAppMessage(QRegularExpression("was unable to retrieve the full set of parameters"));
+    expectAppMessage(QRegularExpression("설정값\\(파라미터\\) 일부를 받지 못했습니다"));
     // We should get a parameters ready signal, but Vehicle should indicate missing params
     QVERIFY_SIGNAL_WAIT(spyParamsReady, TestTimeout::longMs());
     QCOMPARE(vehicle->parameterManager()->missingParameters(), true);

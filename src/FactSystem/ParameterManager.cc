@@ -20,6 +20,8 @@
 #include "QGCMAVLink.h"
 #include "Vehicle.h"
 #include "VehicleLinkManager.h"
+#include "LinkInterface.h"
+#include "LinkConfiguration.h"
 #include "QGCStateMachine.h"
 #include "MultiVehicleManager.h"
 
@@ -855,7 +857,7 @@ bool ParameterManager::_fillIndexBatchQueue(bool waitingParamTimeout)
             }
 
             _waitingReadParamIndexMap[componentId][paramIndex]++;   // Bump retry count
-            if (_disableAllRetries || (_waitingReadParamIndexMap[componentId][paramIndex] > _maxInitialLoadRetrySingleParam)) {
+            if (_disableAllRetries || (_waitingReadParamIndexMap[componentId][paramIndex] > _initialLoadRetryLimit())) {
                 // Give up on this index
                 _failedReadParamIndexMap[componentId] << paramIndex;
                 qCDebug(ParameterManagerLog) << _logVehiclePrefix(componentId) << "Giving up on (paramIndex:" << paramIndex << "retryCount:" << _waitingReadParamIndexMap[componentId][paramIndex] << ")";
@@ -870,6 +872,20 @@ bool ParameterManager::_fillIndexBatchQueue(bool waitingParamTimeout)
     }
 
     return (!_indexBatchQueue.isEmpty());
+}
+
+int ParameterManager::_initialLoadRetryLimit() const
+{
+    // Network links (UDP/TCP: LTE through the relay server) lose packets in bursts while the vehicle
+    // streams the whole parameter list; give each missing index more chances there.
+    const SharedLinkInterfacePtr link = _vehicle->vehicleLinkManager()->primaryLink().lock();
+    if (link) {
+        const SharedLinkConfigurationPtr config = link->linkConfiguration();
+        if (config && ((config->type() == LinkConfiguration::TypeUdp) || (config->type() == LinkConfiguration::TypeTcp))) {
+            return _maxInitialLoadRetrySingleParamNetwork;
+        }
+    }
+    return _maxInitialLoadRetrySingleParam;
 }
 
 void ParameterManager::_waitingParamTimeout()
@@ -1349,10 +1365,11 @@ void ParameterManager::_checkInitialLoadComplete()
     _missingParameters = false;
     if (initialLoadFailures) {
         _missingParameters = true;
-        const QString errorMsg = tr("%1 was unable to retrieve the full set of parameters from vehicle %2. "
-                                    "This will cause %1 to be unable to display its full user interface. "
-                                    "If you are using modified firmware, you may need to resolve any vehicle startup errors to resolve the issue. "
-                                    "If you are using standard firmware, you may need to upgrade to a newer version to resolve the issue.").arg(QGuiApplication::applicationDisplayName()).arg(_vehicle->id());
+        // AeroResearch: say what actually happens in the field (lossy LTE / relay links) instead of
+        // the upstream firmware-upgrade advice
+        const QString errorMsg = tr("기체 %1의 설정값(파라미터) 일부를 받지 못했습니다. 통신이 약하거나 끊겨서 생기는 경우가 대부분입니다.\n"
+                                    "비행 화면은 정상 동작하지만, 기체 설정·파라미터 화면 등 일부 기능이 빠질 수 있습니다. "
+                                    "통신이 좋은 곳에서 다시 연결하면 전부 받아 오고, 그 뒤로는 저장된 값을 사용합니다.").arg(_vehicle->id());
         qCDebug(ParameterManagerLog) << errorMsg;
         QGC::showAppMessage(errorMsg);
         if (!QGC::runningUnitTests()) {
