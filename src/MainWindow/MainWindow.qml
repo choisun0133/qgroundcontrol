@@ -941,4 +941,7 @@ ApplicationWindow {
 
     // AeroResearch: "new version" banner and the release notes on the first start of a new version
     AeroUpdateNotice { }
+
+    // AeroResearch: warn when a second link brings in a vehicle id that is already connected
+    AeroDuplicateVehicleGuard { }
 }

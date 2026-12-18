@@ -164,7 +164,8 @@ RowLayout {
         text:               _vtolInFWDFlight ? qsTr("FW(vtol)") : qsTr("MR(vtol)")
         color:              qgcPal.text
         font.pointSize:     _vehicleInAir ? ScreenTools.largeFontPointSize : ScreenTools.defaultFontPointSize
-        visible:            _activeVehicle && _activeVehicle.vtol
+        // AeroResearch: several vehicles connected -> toolbar is tight; the flight mode shows MR/FW too
+        visible:            _activeVehicle && _activeVehicle.vtol && QGroundControl.multiVehicleManager.vehicles.count < 2
 
         QGCMouseArea {
             anchors.fill: parent

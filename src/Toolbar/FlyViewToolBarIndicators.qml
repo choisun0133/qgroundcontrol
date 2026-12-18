@@ -70,30 +70,5 @@ Item {
                 visible:            item.showIndicator
             }
         }
-
-        // AeroResearch: armed state at the far right of the toolbar (filled red pill while armed)
-        Item {
-            anchors.top:    parent.top
-            anchors.bottom: parent.bottom
-            width:          armedPill.width
-            visible:        !!_activeVehicle
-
-            Rectangle {
-                id:                     armedPill
-                anchors.verticalCenter: parent.verticalCenter
-                width:                  armedLabel.contentWidth + ScreenTools.defaultFontPixelWidth * 2
-                height:                 ScreenTools.defaultFontPixelHeight * 1.8
-                radius:                 height / 2
-                color:                  _activeVehicle && _activeVehicle.armed ? "#D93636" : "transparent"
-                border.color:           _activeVehicle && _activeVehicle.armed ? "#D93636" : "#2A2D31"
-                QGCLabel {
-                    id:                 armedLabel
-                    anchors.centerIn:   parent
-                    text:               _activeVehicle && _activeVehicle.armed ? qsTr("시동 걸림") : qsTr("시동 꺼짐")
-                    color:              _activeVehicle && _activeVehicle.armed ? "#FFFFFF" : "#9BA1A6"
-                    font.bold:          true
-                }
-            }
-        }
     }
 }

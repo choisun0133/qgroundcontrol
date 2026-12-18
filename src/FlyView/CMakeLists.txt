@@ -19,6 +19,7 @@ qt_add_qml_module(FlyViewModule
         AeroHealthPanel.qml
         AeroProximityPanel.qml
         AeroArmTimer.qml
+        AeroDuplicateVehicleGuard.qml
         AeroCompactHud.qml
         AeroHorizon.qml
         AeroInstrumentPanel.qml
