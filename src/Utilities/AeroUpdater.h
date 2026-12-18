@@ -15,7 +15,7 @@ class AeroUpdater : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString  currentVersion  READ currentVersion CONSTANT)
-    Q_PROPERTY(bool     canInstall      READ canInstall     CONSTANT)   ///< installer can be run from the app (Windows)
+    Q_PROPERTY(bool     canInstall      READ canInstall     CONSTANT)   ///< installer can be run from the app (Windows, Android)
     Q_PROPERTY(bool     busy            READ busy           NOTIFY busyChanged)
     Q_PROPERTY(qreal    progress        READ progress       NOTIFY progressChanged)  ///< 0..1, -1 when size unknown
     /// Set by the UI while a vehicle is connected: the installer is never started then

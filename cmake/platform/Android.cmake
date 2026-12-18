@@ -172,6 +172,11 @@ qt_add_android_permission(${CMAKE_PROJECT_NAME}
         usesPermissionFlags neverForLocation
 )
 
+# AeroResearch: in-app updater hands the downloaded APK to the system package installer
+qt_add_android_permission(${CMAKE_PROJECT_NAME}
+    NAME android.permission.REQUEST_INSTALL_PACKAGES
+)
+
 # Need MulticastLock to receive broadcast UDP packets
 qt_add_android_permission(${CMAKE_PROJECT_NAME}
     NAME android.permission.CHANGE_WIFI_MULTICAST_STATE
