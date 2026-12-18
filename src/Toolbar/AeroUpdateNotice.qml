@@ -86,11 +86,27 @@ Item {
 
     function _checkForUpdate() {
         _fetchManifest(function(m) {
-            if (m && _updater.compareVersions(m.version, _current) > 0) {
+            if (!m) {
+                // No answer (tablet still joining Wi-Fi/LTE, server busy): try again later
+                if (_checkRetries < 10) {
+                    _checkRetries++
+                    retryTimer.restart()
+                }
+                return
+            }
+            if (_updater.compareVersions(m.version, _current) > 0) {
                 _manifest = m
                 _showUpdate = true
             }
         })
+    }
+
+    property int _checkRetries: 0
+
+    Timer {
+        id:             retryTimer
+        interval:       60000
+        onTriggered:    control._checkForUpdate()
     }
 
     function _install() {
@@ -147,14 +163,24 @@ Item {
     }
 
     // ---- update banner ----
-    Rectangle {
+    // A Popup on the window overlay, so it stays above everything (the start screen, the fly view
+    // panels) on every platform; on Android it was hidden until the start screen was closed.
+    Popup {
+        id:             bannerPopup
+        parent:         Overlay.overlay
+        visible:        control._showUpdate
+        modal:          false
+        focus:          false
+        closePolicy:    Popup.NoAutoClose
+        padding:        0
+        width:          Math.min(parent.width - control._u * 2, control._u * 30)
+        x:              Math.round((parent.width - width) / 2)
+        y:              control._u * 4.5
+        background:     Item { }
+
+        contentItem: Rectangle {
         id:                         banner
-        visible:                    control._showUpdate
-        anchors.horizontalCenter:   parent.horizontalCenter
-        anchors.top:                parent.top
-        anchors.topMargin:          control._u * 4.5
-        width:                      Math.min(parent.width - control._u * 2, control._u * 30)
-        height:                     bannerColumn.implicitHeight + control._u * 1.2
+        implicitHeight:             bannerColumn.implicitHeight + control._u * 1.2
         radius:                     control._u * 0.5
         color:                      "#0E0F11"
         border.color:               "#4A9EFF"
@@ -238,10 +264,24 @@ Item {
         }
     }
 
+    }   // bannerPopup
+
     // ---- what's new (first start of a new version) ----
-    Rectangle {
-        anchors.fill:   parent
+    // Also a Popup on the overlay so it is not hidden under the start screen
+    Popup {
+        parent:         Overlay.overlay
         visible:        control._notesVersion !== ""
+        modal:          false
+        focus:          false
+        closePolicy:    Popup.NoAutoClose
+        padding:        0
+        x:              0
+        y:              0
+        width:          parent.width
+        height:         parent.height
+        background:     Item { }
+
+        contentItem: Rectangle {
         color:          Qt.rgba(0, 0, 0, 0.55)
 
         MouseArea {
@@ -291,4 +331,5 @@ Item {
             }
         }
     }
+    }   // what's new popup
 }
