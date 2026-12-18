@@ -71,6 +71,7 @@ jobs:
         id: build
         env:
           IS_PR: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+          AERO_ANDROID_LINUX_ONLY: '1'
         run: python3 .github/scripts/android_matrix.py
 
   build:

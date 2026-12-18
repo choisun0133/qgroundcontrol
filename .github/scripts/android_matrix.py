@@ -76,6 +76,10 @@ LINUX_EMULATOR_JOB: Leg = {
 def build_matrix(is_pr: bool) -> list[Leg]:
     """Return the matrix include-list for the given event type."""
     legs = [LINUX_JOB, MAC_JOB, WINDOWS_JOB, LINUX_EMULATOR_JOB]
+    # AeroResearch: only the Linux-hosted leg makes the APK that is released; the other host legs
+    # only re-check the build and held the release back by up to an hour
+    if os.environ.get("AERO_ANDROID_LINUX_ONLY", "0").lower() in ("1", "true", "yes"):
+        return [LINUX_JOB]
     if is_pr:
         legs.remove(WINDOWS_JOB)
     return legs
