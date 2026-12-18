@@ -12,6 +12,10 @@ ColumnLayout {
 
     readonly property real _u: ScreenTools.defaultFontPixelHeight
     property string _error: ""
+    readonly property bool _activeIsRelay: {
+        var i = aeroVideo.indexOfName(aeroVideo.activeName)
+        return i >= 0 && !aeroVideo.isFullUrl(aeroVideo.entries[i].value)
+    }
 
     // "rtsp://user:pass@host/..." -> "rtsp://***@host/..."
     function _masked(url) {
@@ -54,7 +58,9 @@ ColumnLayout {
     QGCLabel {
         Layout.fillWidth:   true
         visible:            text !== ""
-        text:               control._error !== "" ? control._error : control._masked(QGroundControl.settingsManager.videoSettings.rtspUrl.rawValue)
+        // The relay address of 에어로 서버 sources is not shown; 일반 RTSP shows its masked URL
+        text:               control._error !== "" ? control._error
+                            : (control._activeIsRelay ? "" : control._masked(QGroundControl.settingsManager.videoSettings.rtspUrl.rawValue))
         color:              control._error !== "" ? "#FF6B6B" : "#9BA1A6"
         font.pointSize:     ScreenTools.smallFontPointSize
         elide:              Text.ElideMiddle
@@ -82,6 +88,7 @@ ColumnLayout {
         function openEditor() {
             baseField.text = aeroVideo.baseUrl
             _err = ""
+            _baseEdit = false
             rows.clear()
             for (var i = 0; i < aeroVideo.entries.length; i++) {
                 var e = aeroVideo.entries[i]
@@ -103,6 +110,10 @@ ColumnLayout {
         }
 
         property string _err: ""
+        // Base URL field only when the build has no default, the device uses another base, or asked
+        property bool _baseEdit: false
+        readonly property bool _showBase: _baseEdit || QGroundControl.aeroDefaultRtspBaseUrl === ""
+                                          || aeroVideo.clean(aeroVideo.baseUrl) !== aeroVideo.clean(QGroundControl.aeroDefaultRtspBaseUrl)
 
         function save() {
             var list = []
@@ -137,8 +148,21 @@ ColumnLayout {
 
             QGCLabel { text: qsTr("영상 주소 목록"); font.bold: true }
 
-            QGCLabel { text: qsTr("에어로 서버 기본 주소 (디바이스 키 앞부분)") }
+            QGCLabel {
+                text:       qsTr("에어로 서버 기본 주소 (디바이스 키 앞부분)")
+                visible:    editor._showBase
+            }
+            QGCLabel {
+                text:               editor._showBase ? "" : qsTr("에어로 서버 주소는 앱에 들어 있습니다. 디바이스 키만 넣으면 됩니다.  <a href=\"#\">주소 변경</a>")
+                visible:            !editor._showBase
+                textFormat:         Text.StyledText
+                linkColor:          "#5AB0FF"
+                color:              "#9BA1A6"
+                font.pointSize:     ScreenTools.smallFontPointSize
+                onLinkActivated:    editor._baseEdit = true
+            }
             RowLayout {
+                visible:            editor._showBase
                 Layout.fillWidth:   true
                 spacing:            control._u * 0.3
                 QGCTextField {
