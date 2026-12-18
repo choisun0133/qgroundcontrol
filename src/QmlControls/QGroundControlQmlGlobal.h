@@ -93,6 +93,7 @@ public:
     Q_PROPERTY(bool    qgcDailyBuild    READ qgcDailyBuild      CONSTANT)
     /// AeroResearch operator build: vehicle setup and parameter editing are not offered
     Q_PROPERTY(bool    aeroUserEdition  READ aeroUserEdition    CONSTANT)
+    Q_PROPERTY(QString aeroDefaultRtspBaseUrl READ aeroDefaultRtspBaseUrl CONSTANT)
     /// AeroResearch brand build: "aero" (AeroResearch GCS) or "daeyoung" (대영M&S GCS)
     Q_PROPERTY(QString aeroBrand            READ aeroBrand              CONSTANT)
     /// Width / height of /res/AeroWordmark.svg and its height relative to the default font height
@@ -212,6 +213,11 @@ public:
     static bool qgcDailyBuild() { return true; }
 #else
     static bool qgcDailyBuild() { return false; }
+#endif
+#ifdef QGC_AERO_RTSP_BASE_URL
+    static QString aeroDefaultRtspBaseUrl() { return QStringLiteral(QGC_AERO_RTSP_BASE_URL); }
+#else
+    static QString aeroDefaultRtspBaseUrl() { return QString(); }
 #endif
 #ifdef QGC_AERO_USER_EDITION
     static bool aeroUserEdition() { return true; }

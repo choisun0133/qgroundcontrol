@@ -186,6 +186,11 @@ QtObject {
             saved.imported = true
             _importCurrentUrl()
         }
+        // Nothing set up on this device: start from the company relay base URL built in from a CI
+        // secret (empty in local builds), so only the device key is left to type.
+        if (entries.length === 0 && clean(baseUrl) === "" && QGroundControl.aeroDefaultRtspBaseUrl !== "") {
+            baseUrl = QGroundControl.aeroDefaultRtspBaseUrl
+        }
     }
 
     property Settings _saved: Settings {

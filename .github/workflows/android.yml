@@ -178,6 +178,8 @@ jobs:
 
       - name: Configure
         uses: ./.github/actions/cmake-configure
+        env:
+          AERO_RTSP_BASE_URL: ${{ secrets.AERO_RTSP_BASE_URL }}
         with:
           build-dir: ${{ runner.temp }}/build
           build-type: ${{ env.BUILD_TYPE }}
