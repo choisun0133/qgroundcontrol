@@ -18,8 +18,10 @@ Item {
 
     readonly property var    _updater:      QGroundControl.aeroUpdater
     readonly property string _current:      _updater.currentVersion
+    readonly property bool   _android:      Qt.platform.os === "android"
     readonly property string _manifestUrl:  "https://github.com/choisun0133/qgroundcontrol/releases/latest/download/update-"
-                                            + QGroundControl.aeroBrand + "-" + (QGroundControl.aeroUserEdition ? "user" : "dev") + ".json"
+                                            + QGroundControl.aeroBrand + "-"
+                                            + (_android ? "android" : (QGroundControl.aeroUserEdition ? "user" : "dev")) + ".json"
     readonly property bool   _vehicleConnected: !!QGroundControl.multiVehicleManager.activeVehicle
     readonly property real   _u:            ScreenTools.defaultFontPixelHeight
 
@@ -126,8 +128,12 @@ Item {
             saved.pendingNotes = ""
         }
         function onInstallerStarted() {
-            // The installer replaces the running program: close so it can
-            Qt.quit()
+            // Windows: the installer replaces the running program, close so it can.
+            // Android: the system installer stops the app itself; if the operator cancels it the app
+            // must still be there.
+            if (!control._android) {
+                Qt.quit()
+            }
         }
     }
 

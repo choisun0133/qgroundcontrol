@@ -37,7 +37,7 @@ QString AeroUpdater::currentVersion()
 
 bool AeroUpdater::canInstall()
 {
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     return true;
 #else
     return false;
@@ -174,7 +174,10 @@ void AeroUpdater::_finished()
         return;
     }
 
-    // ShellExecute (via openUrl) shows the UAC prompt the installer needs
+    // Windows: ShellExecute (via openUrl) shows the UAC prompt the installer needs.
+    // Android: Qt opens the APK through the app's FileProvider (qtprovider) with ACTION_VIEW, which
+    // starts the system package installer (needs REQUEST_INSTALL_PACKAGES and the user's one-time
+    // "install unknown apps" approval for this app).
     if (!QDesktopServices::openUrl(QUrl::fromLocalFile(_file.fileName()))) {
         emit failed(tr("설치 프로그램을 실행할 수 없습니다: %1").arg(QDir::toNativeSeparators(_file.fileName())));
         return;

@@ -110,6 +110,7 @@ jobs:
           || (matrix.primary && github.event_name != 'pull_request' && github.event_name != 'pull_request_target') && 'arm64-v8a;armeabi-v7a'
           || 'arm64-v8a' }}
       HAS_PLAYSTORE_SECRET: ${{ secrets.GOOGLE_SERVICE_ACCOUNT != '' }}
+      HAS_AERO_KEYSTORE: ${{ secrets.AERO_ANDROID_KEYSTORE_B64 != '' && secrets.AERO_ANDROID_KEYSTORE_PASSWORD != '' }}
 
     steps:
       - name: Enable RunsOn magic cache
@@ -159,6 +160,30 @@ jobs:
       - name: Install host build dependencies
         if: runner.os == 'Linux'
         uses: ./.github/actions/install-dependencies
+
+      # AeroResearch: sign the release APK with the company key so a new APK installs over the old one
+      # (settings kept) and the in-app updater can update it. Without these secrets the debug key below
+      # is generated per run, and every update needs an uninstall.
+      - name: Restore AeroResearch release keystore
+        if: ${{ env.HAS_AERO_KEYSTORE == 'true' && matrix.primary }}
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.AERO_ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.AERO_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s' "${KEYSTORE_B64}" | base64 -d > "${RUNNER_TEMP}/aeroresearch-android.keystore"
+          {
+            echo "QT_ANDROID_KEYSTORE_PATH=${RUNNER_TEMP}/aeroresearch-android.keystore"
+            echo "QT_ANDROID_KEYSTORE_ALIAS=aeroresearch"
+            echo "QT_ANDROID_KEYSTORE_STORE_PASS=${KEYSTORE_PASS}"
+            echo "QT_ANDROID_KEYSTORE_KEY_PASS=${KEYSTORE_PASS}"
+          } >> "$GITHUB_ENV"
+          echo "AeroResearch release keystore: restored"
+
+      - name: Warn about per-run debug signing
+        if: ${{ env.HAS_AERO_KEYSTORE != 'true' && matrix.primary }}
+        shell: bash
+        run: echo "::warning::AERO_ANDROID_KEYSTORE_B64 / AERO_ANDROID_KEYSTORE_PASSWORD secrets missing - APK signed with a one-off debug key (no update over an installed APK)"
 
       - name: Create Debug Keystore
         if: ${{ env.QT_ANDROID_KEYSTORE_STORE_PASS == '' || !matrix.primary }}
