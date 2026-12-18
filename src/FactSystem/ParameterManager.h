@@ -218,6 +218,8 @@ private:
     static constexpr int _maxInitialRequestListRetry = kMaxInitialRequestListRetry;
     int _initialRequestRetryCount = 0;                          ///< Current retry count for request list
     static constexpr int _maxInitialLoadRetrySingleParam = 5;   ///< Maximum retries for initial index based load of a single param
+    static constexpr int _maxInitialLoadRetrySingleParamNetwork = 15;  ///< AeroResearch: same over UDP/TCP (LTE relay drops bursts)
+    int _initialLoadRetryLimit() const;
     bool _disableAllRetries = false;                            ///< true: Don't retry any requests (used for testing and logReplay)
     const int _waitForParamValueAckMs;                          ///< 50 ms in unit tests, kWaitForParamValueAckMs otherwise
 
