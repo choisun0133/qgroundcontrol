@@ -92,10 +92,10 @@ ColumnLayout {
             rows.clear()
             for (var i = 0; i < aeroVideo.entries.length; i++) {
                 var e = aeroVideo.entries[i]
-                rows.append({ name: e.name, value: e.value, link: e.link || "", kind: _kindOf(e.value), wasSelected: e.name === aeroVideo.activeName })
+                rows.append({ name: e.name, value: e.value, link: e.link || "", vehicle: e.vehicle || "", kind: _kindOf(e.value), wasSelected: e.name === aeroVideo.activeName })
             }
             if (rows.count === 0) {
-                rows.append({ name: "", value: "", link: "", kind: "aero", wasSelected: false })
+                rows.append({ name: "", value: "", link: "", vehicle: "", kind: "aero", wasSelected: false })
             }
             var names = [ qsTr("(자동 전환 안 함)") ]
             var configs = QGroundControl.linkManager.linkConfigurations
@@ -123,7 +123,11 @@ ColumnLayout {
                     _err = qsTr("%1: 일반 RTSP는 rtsp:// 로 시작하는 전체 주소를 넣어 주세요").arg(r.name !== "" ? r.name : qsTr("%1번 줄").arg(i + 1))
                     return
                 }
-                list.push({ name: r.name, value: r.value, link: r.link, wasSelected: r.wasSelected })
+                if (r.vehicle !== "" && aeroVideo._vehicleNumber(r.vehicle) === "") {
+                    _err = qsTr("%1: 기체 번호는 1~255 숫자로 넣어 주세요").arg(r.name !== "" ? r.name : qsTr("%1번 줄").arg(i + 1))
+                    return
+                }
+                list.push({ name: r.name, value: r.value, link: r.link, vehicle: r.vehicle, wasSelected: r.wasSelected })
             }
             aeroVideo.baseUrl = aeroVideo.clean(baseField.text)
             aeroVideo.setEntries(list)
@@ -183,7 +187,7 @@ ColumnLayout {
                 color:              "#9BA1A6"
                 font.pointSize:     ScreenTools.smallFontPointSize
                 text:               qsTr("종류가 \"에어로 서버\"면 디바이스 키만 넣습니다(기본 주소 뒤에 붙음). \"일반 RTSP\"면 rtsp:// 로 시작하는 전체 주소를 넣습니다. "
-                                         + "연결을 고르면 그 연결로 기체가 접속할 때 이 영상으로 자동 전환됩니다.")
+                                         + "기체 번호(예: 3)나 연결을 정하면 그 기체를 선택할 때 이 영상으로 자동 전환되고, 전체 영상 화면에도 나옵니다.")
             }
 
             RowLayout {
@@ -192,6 +196,7 @@ ColumnLayout {
                 QGCLabel { Layout.preferredWidth: control._u * 7; text: qsTr("이름");                 font.pointSize: ScreenTools.smallFontPointSize; color: "#9BA1A6" }
                 QGCLabel { Layout.preferredWidth: control._u * 7; text: qsTr("종류");                 font.pointSize: ScreenTools.smallFontPointSize; color: "#9BA1A6" }
                 QGCLabel { Layout.fillWidth: true;                text: qsTr("디바이스 키 / 전체 주소"); font.pointSize: ScreenTools.smallFontPointSize; color: "#9BA1A6" }
+                QGCLabel { Layout.preferredWidth: control._u * 4; text: qsTr("기체 번호");             font.pointSize: ScreenTools.smallFontPointSize; color: "#9BA1A6" }
                 QGCLabel { Layout.preferredWidth: control._u * 8; text: qsTr("연결 시 자동");          font.pointSize: ScreenTools.smallFontPointSize; color: "#9BA1A6" }
                 Item     { Layout.preferredWidth: control._u * 2 }
             }
@@ -204,6 +209,7 @@ ColumnLayout {
                     required property string name
                     required property string value
                     required property string link
+                    required property string vehicle
                     required property string kind
 
                     Layout.fillWidth:   true
@@ -228,6 +234,13 @@ ColumnLayout {
                         echoMode:           activeFocus || !aeroVideo.isFullUrl(text) ? TextInput.Normal : TextInput.Password
                         onTextChanged:      rows.setProperty(index, "value", aeroVideo.clean(text))
                     }
+                    QGCTextField {
+                        Layout.preferredWidth:  control._u * 4
+                        text:                   vehicle
+                        placeholderText:        qsTr("예: 3")
+                        inputMethodHints:       Qt.ImhDigitsOnly
+                        onTextChanged:          rows.setProperty(index, "vehicle", aeroVideo.clean(text))
+                    }
                     QGCComboBox {
                         Layout.preferredWidth:  control._u * 8
                         model:                  editor._links
@@ -244,7 +257,7 @@ ColumnLayout {
 
             QGCButton {
                 text:       qsTr("+ 영상 추가")
-                onClicked:  rows.append({ name: "", value: "", link: "", kind: "aero", wasSelected: false })
+                onClicked:  rows.append({ name: "", value: "", link: "", vehicle: "", kind: "aero", wasSelected: false })
             }
 
             QGCLabel {
