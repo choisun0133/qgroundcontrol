@@ -91,6 +91,7 @@ ApplicationWindow {
         property bool               aeroProximityPanelVisible:      false
         property bool               aeroKeyboardControlActive:      false   // keyboard flight control (AeroKeyboardControl)
         property bool               aeroAIPanelVisible:             false   // GPT window (AeroAIPanel)
+        property bool               aeroOpsMode:                    false   // 다중 관제 (multi-vehicle ops view in the Fly view)
 
         // AeroResearch: pack voltage range set by the user (0 = not set). When both are set the
         // battery percentage is computed from voltage instead of using the FC's estimate.

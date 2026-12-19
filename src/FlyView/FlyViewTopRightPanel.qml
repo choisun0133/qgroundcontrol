@@ -51,6 +51,7 @@ Rectangle {
             id:                    multiVehicleList
             Layout.fillWidth:      true
             Layout.fillHeight:     true
+            visible:               !globals.aeroOpsMode    // 다중 관제 shows the vehicles in its own table
 
             Rectangle {
                 anchors.fill: parent

@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import QGroundControl
 import QGroundControl.Controls
 
-// Always-visible view switch in the top toolbar: 비행 / 임무 계획.
+// Always-visible view switch in the top toolbar: 비행 / 다중 관제 (2+ vehicles) / 임무 계획.
 // Vehicle setup, analyze and app settings live in the logo menu.
 Rectangle {
     id:             control
@@ -15,19 +15,23 @@ Rectangle {
     border.color:   "#2A2D31"
     border.width:   1
 
-    property string current: "fly"     // "fly" or "plan"
+    property string current: "fly"     // "fly" or "plan" (다중 관제 is the Fly view with globals.aeroOpsMode)
+
+    readonly property bool _multi:      QGroundControl.multiVehicleManager.vehicles.count > 1
+    readonly property string _shown:    current === "fly" && globals.aeroOpsMode && _multi ? "ops" : current
 
     readonly property real  _pad:       ScreenTools.defaultFontPixelWidth * 0.35
     readonly property color _accent:    QGroundControl.globalPalette.brandingBlue
 
     function _go(view) {
-        if (view === current || !mainWindow.allowViewSwitch()) {
+        if (view === _shown || !mainWindow.allowViewSwitch()) {
             return
         }
-        if (view === "fly") {
-            mainWindow.showFlyView()
-        } else {
+        if (view === "plan") {
             mainWindow.showPlanView()
+        } else {
+            globals.aeroOpsMode = (view === "ops")
+            mainWindow.showFlyView()
         }
     }
 
@@ -38,13 +42,17 @@ Rectangle {
         spacing: control._pad
 
         Repeater {
-            model: [
+            model: control._multi ? [
+                { key: "fly",  label: qsTr("비행"),      icon: "/qmlimages/PaperPlane.svg" },
+                { key: "ops",  label: qsTr("다중 관제"), icon: "/InstrumentValueIcons/airplane.svg" },
+                { key: "plan", label: qsTr("임무 계획"), icon: "/qmlimages/Plan.svg" }
+            ] : [
                 { key: "fly",  label: qsTr("비행"),      icon: "/qmlimages/PaperPlane.svg" },
                 { key: "plan", label: qsTr("임무 계획"), icon: "/qmlimages/Plan.svg" }
             ]
 
             Rectangle {
-                readonly property bool selected: control.current === modelData.key
+                readonly property bool selected: control._shown === modelData.key
                 width:  Math.max(ScreenTools.defaultFontPixelWidth * 7, itemColumn.implicitWidth + ScreenTools.defaultFontPixelWidth * 1.6)
                 height: ScreenTools.toolbarHeight * 0.78
                 radius: ScreenTools.defaultFontPixelWidth * 0.6

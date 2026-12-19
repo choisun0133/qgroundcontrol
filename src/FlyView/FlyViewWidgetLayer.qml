@@ -69,6 +69,16 @@ Item {
         property real rightEdgeCenterInset: rightEdgeTopInset
     }
 
+    // AeroResearch: 다중 관제 table, right of the tool strip
+    Loader {
+        id:                 opsLoader
+        active:             globals.aeroOpsMode && QGroundControl.multiVehicleManager.vehicles.count > 1
+        x:                  toolStrip.x + toolStrip.width + _layoutMargin * 2
+        y:                  0
+        z:                  QGroundControl.zOrderWidgets
+        sourceComponent:    Component { AeroOpsPanel { } }
+    }
+
     FlyViewTopRightColumnLayout {
         id:                 topRightColumnLayout
         anchors.top:        parent.top

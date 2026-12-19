@@ -22,6 +22,9 @@ class MissionManager : public PlanManager
     /// AeroResearch: flight path of the mission last synced with this vehicle (download or upload), as a list
     /// of QGeoCoordinate for the navigation items that have a position. Used to show other vehicles' missions.
     Q_PROPERTY(QVariantList aeroPath READ aeroPath NOTIFY aeroPathChanged)
+    /// AeroResearch: mission progress for the multi-vehicle ops view
+    Q_PROPERTY(int aeroCurrentIndex READ currentIndex NOTIFY currentIndexChanged)
+    Q_PROPERTY(int aeroItemCount READ aeroItemCount NOTIFY aeroPathChanged)
 
 public:
     MissionManager(Vehicle* vehicle);
@@ -47,6 +50,7 @@ public:
     int vehicleMissionCount() const { return _vehicleMissionCount; }
 
     QVariantList aeroPath() const;
+    int aeroItemCount() const { return static_cast<int>(_missionItems.count()); }
 
     /// Hides the out-of-sync notice until the vehicle mission count changes again
     Q_INVOKABLE void dismissVehicleMissionChange();
