@@ -6,6 +6,7 @@ import QtQuick.Dialogs
 import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.FactControls
+import QGroundControl.Toolbar
 
 // Toolbar for Plan View
 RowLayout {
@@ -164,26 +165,13 @@ RowLayout {
         onClicked: { toolbarButtonClicked(); _saveButtonClicked() }
     }
 
-    // Upload target: the active vehicle
-    Rectangle {
+    // Upload target: the active vehicle, selectable here
+    AeroVehicleSwitcher {
         objectName:         "planToolbar_uploadTarget"
-        visible:            !_controllerOffline && _targetVehicle
+        visible:            !_controllerOffline && !!_targetVehicle
         Layout.alignment:   Qt.AlignVCenter
-        implicitWidth:      targetLabel.implicitWidth + ScreenTools.defaultFontPixelWidth * 1.5
-        implicitHeight:     targetLabel.implicitHeight + ScreenTools.defaultFontPixelHeight * 0.4
-        radius:             height / 2
-        color:              _multipleVehicles ? qgcPal.colorOrange : "transparent"
-        border.width:       1
-        border.color:       _multipleVehicles ? qgcPal.colorOrange : qgcPal.text
-
-        QGCLabel {
-            id:                 targetLabel
-            anchors.centerIn:   parent
-            text:               _targetVehicle ? (root.compact ? qsTr("기체 %1").arg(_targetVehicle.id)
-                                                               : qsTr("업로드 대상: 기체 %1").arg(_targetVehicle.id)) : ""
-            color:              _multipleVehicles ? "black" : qgcPal.text
-            font.bold:          true
-        }
+        prefix:             qsTr("업로드 대상: ")
+        compact:            root.compact
     }
 
     QGCButton {

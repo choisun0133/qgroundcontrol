@@ -10,6 +10,7 @@ qt_add_qml_module(ToolbarModule
         AeroLinkStatus.qml
         AeroMissionSyncNotice.qml
         AeroQuickTools.qml
+        AeroVehicleSwitcher.qml
         AeroStatusAlert.qml
         AeroStatusGroup.qml
         AeroUpdateNotice.qml

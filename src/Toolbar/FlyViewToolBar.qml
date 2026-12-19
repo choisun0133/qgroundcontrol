@@ -32,7 +32,7 @@ Item {
         anchors.left:       parent.left
         anchors.top:        parent.top
         anchors.bottom:     parent.bottom
-        anchors.right:      armedPinned.visible ? armedPinned.left : parent.right
+        anchors.right:      vehiclePinned.visible ? vehiclePinned.left : (armedPinned.visible ? armedPinned.left : parent.right)
         clip:               true
         contentWidth:       toolBarLayout.width
         flickableDirection: Flickable.HorizontalFlick
@@ -157,7 +157,7 @@ Item {
             Item {
                 id:     centerPanel
                 // center panel takes up all remaining space in toolbar between left and right panels
-                width:  Math.max(guidedActionConfirm.visible ? guidedActionConfirm.width : 0, control.width - (armedPinned.visible ? armedPinned.width : 0) - (leftPanel.width + rightPanel.width))
+                width:  Math.max(guidedActionConfirm.visible ? guidedActionConfirm.width : 0, control.width - (armedPinned.visible ? armedPinned.width : 0) - (vehiclePinned.visible ? vehiclePinned.width : 0) - (leftPanel.width + rightPanel.width))
                 height: parent.height
 
                 Rectangle {
@@ -195,6 +195,24 @@ Item {
 
     // AeroResearch: armed state pinned to the right edge, outside the scrolling row, so it can never be
     // pushed off screen (e.g. by the vehicle selector when several vehicles are connected)
+    // AeroResearch: active vehicle selector, pinned next to the armed state when several vehicles are
+    // connected (in the scrolling row it was pushed off screen on tablets)
+    Rectangle {
+        id:             vehiclePinned
+        anchors.right:  armedPinned.visible ? armedPinned.left : parent.right
+        anchors.top:    parent.top
+        anchors.bottom: parent.bottom
+        width:          vehicleSwitcher.width + ScreenTools.defaultFontPixelWidth * 1.6
+        color:          qgcPal.windowTransparent
+        visible:        !!_activeVehicle && QGroundControl.multiVehicleManager.vehicles.count > 1
+
+        AeroVehicleSwitcher {
+            id:                 vehicleSwitcher
+            anchors.centerIn:   parent
+            height:             ScreenTools.defaultFontPixelHeight * 1.8
+        }
+    }
+
     Rectangle {
         id:             armedPinned
         anchors.right:  parent.right
