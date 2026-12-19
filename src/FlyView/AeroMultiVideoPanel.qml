@@ -83,11 +83,13 @@ Rectangle {
                 border.color:   _isActive ? QGroundControl.globalPalette.colorOrange : "#2A2D31"
                 clip:           true
 
+                property bool _reloading: false
+
                 MediaPlayer {
                     id:             player
-                    source:         panel.visible && tile._url !== "" ? tile._url : ""
+                    source:         panel.visible && tile._url !== "" && !tile._reloading ? tile._url : ""
                     videoOutput:    output
-                    playbackOptions.playbackIntent:     PlaybackOptions.LowLatencyStreaming
+                    playbackOptions.playbackIntent: PlaybackOptions.LowLatencyStreaming
                     onSourceChanged: {
                         if (source.toString() !== "") {
                             play()
@@ -95,23 +97,17 @@ Rectangle {
                             stop()
                         }
                     }
-                    onErrorOccurred: retry.restart()
-                    onMediaStatusChanged: {
-                        if (mediaStatus === MediaPlayer.EndOfMedia || mediaStatus === MediaPlayer.InvalidMedia) {
-                            retry.restart()
-                        }
-                    }
                 }
 
-                // Streams drop on LTE; try again while the panel is open
+                // Streams drop on LTE. A failed RTSP load leaves the player without an engine, so reload the
+                // source (clear and set again) every few seconds until it plays.
                 Timer {
-                    id:         retry
-                    interval:   3000
+                    interval:   6000
+                    repeat:     true
+                    running:    panel.visible && tile._url !== "" && player.playbackState !== MediaPlayer.PlayingState
                     onTriggered: {
-                        if (panel.visible && tile._url !== "" && player.playbackState !== MediaPlayer.PlayingState) {
-                            player.stop()
-                            player.play()
-                        }
+                        tile._reloading = true
+                        Qt.callLater(function() { tile._reloading = false })
                     }
                 }
 

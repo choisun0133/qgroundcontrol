@@ -162,9 +162,11 @@ QtObject {
                 return entries[i]
             }
         }
+        // Connection fallback only for entries not tied to a vehicle number: several vehicles can share
+        // one connection, and another vehicle's video must never be shown under this vehicle's number
         var names = vehicle.vehicleLinkManager ? vehicle.vehicleLinkManager.linkNames : []
         for (var j = 0; j < entries.length; j++) {
-            if (entries[j].link !== "" && names.indexOf(entries[j].link) >= 0) {
+            if (!entries[j].vehicle && entries[j].link !== "" && names.indexOf(entries[j].link) >= 0) {
                 return entries[j]
             }
         }
@@ -176,7 +178,7 @@ QtObject {
             return ""
         }
         for (var i = 0; i < entries.length; i++) {
-            if (entries[i].link !== "" && entries[i].link === linkName) {
+            if (!entries[i].vehicle && entries[i].link !== "" && entries[i].link === linkName) {
                 return entries[i].name
             }
         }
