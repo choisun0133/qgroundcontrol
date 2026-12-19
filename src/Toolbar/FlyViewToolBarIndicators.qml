@@ -13,7 +13,8 @@ Item {
     property real _widthMargin:             _toolIndicatorMargins * 2
 
     // Stock indicators already covered by AeroStatusGroup
-    readonly property var _replacedIndicators: [ "VehicleGPSIndicator.qml", "TelemetryRSSIIndicator.qml", "RCRSSIIndicator.qml", "BatteryIndicator.qml" ]
+    readonly property var _replacedIndicators: [ "VehicleGPSIndicator.qml", "TelemetryRSSIIndicator.qml", "RCRSSIIndicator.qml", "BatteryIndicator.qml",
+                                                 "MultiVehicleSelector.qml" ]  // pinned AeroVehicleSwitcher in FlyViewToolBar
 
     function _filteredIndicators(list) {
         var out = []
