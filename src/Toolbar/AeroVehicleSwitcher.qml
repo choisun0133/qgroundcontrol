@@ -74,10 +74,11 @@ Rectangle {
                             text:       qsTr("기체 %1").arg(object.id) + (object === control._activeVehicle ? qsTr("  (현재)") : "")
                             primary:    object === control._activeVehicle
                             onClicked: {
-                                mainWindow.closeIndicatorDrawer()
+                                // Switch first: closing the drawer unloads this delegate's context
                                 if (object !== control._activeVehicle) {
                                     QGroundControl.multiVehicleManager.activeVehicle = object
                                 }
+                                mainWindow.closeIndicatorDrawer()
                             }
                         }
                     }
