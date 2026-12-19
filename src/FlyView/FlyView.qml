@@ -121,6 +121,20 @@ Item {
             visible:                !QGroundControl.videoManager.fullScreen
         }
 
+        // AeroResearch: every connected vehicle's video, above the video window and the widget overlays
+        Loader {
+            active:                 widgetLayer.multiVideoOpen && widgetLayer.multiVideoAvailable && widgetLayer.visible
+            anchors.fill:           widgetLayer
+            anchors.leftMargin:     widgetLayer.totalToolInsets.leftEdgeTopInset + ScreenTools.defaultFontPixelWidth
+            anchors.rightMargin:    widgetLayer.totalToolInsets.rightEdgeTopInset
+            z:                      QGroundControl.zOrderTopMost - 1
+            sourceComponent: Component {
+                AeroMultiVideoPanel {
+                    onCloseRequested: widgetLayer.multiVideoOpen = false
+                }
+            }
+        }
+
         FlyViewCustomLayer {
             id:                 customOverlay
             anchors.fill:       widgetLayer

@@ -6,14 +6,15 @@ import QGroundControl
 // AeroResearch: saved video sources, so switching cameras doesn't mean retyping the RTSP URL.
 // Each entry is either a device key, appended to the shared base URL (relay servers that pick the
 // camera with "...?DeviceKey="), or a complete rtsp:// URL. An entry can be tied to a saved
-// connection; when a vehicle comes in over that connection its video is selected automatically.
+// connection and/or a vehicle number (MAVLink system id); when that vehicle becomes the active vehicle
+// its video is selected automatically, and the multi-vehicle video grid uses it to show every vehicle.
 // Everything is stored on this PC only (the URLs carry camera passwords).
 QtObject {
     id: control
 
     property alias baseUrl:     saved.baseUrl
     property alias selected:    saved.selected
-    property var   entries:     []          // [{ name, value, link }]
+    property var   entries:     []          // [{ name, value, link, vehicle }]
 
     // The entry that is actually playing, read back from the video settings: stays right when the
     // URL is changed elsewhere (영상 설정 page) or a pick did not take. "" when none matches.
@@ -95,7 +96,7 @@ QtObject {
                 unique = name + " " + n
             }
             used[unique] = true
-            out.push({ name: unique, value: value, link: clean(list[i].link) })
+            out.push({ name: unique, value: value, link: clean(list[i].link), vehicle: _vehicleNumber(list[i].vehicle) })
             if (list[i].wasSelected) {
                 newSelected = unique
             }
@@ -140,24 +141,69 @@ QtObject {
         return true
     }
 
+    // "" or the decimal system id (1-255) as a string
+    function _vehicleNumber(text) {
+        var t = clean(text)
+        if (!/^[0-9]{1,3}$/.test(t)) {
+            return ""
+        }
+        var n = parseInt(t, 10)
+        return (n >= 1 && n <= 255) ? String(n) : ""
+    }
+
+    // Entry tied to a vehicle: by vehicle number first, then by one of its connections
+    function entryForVehicle(vehicle) {
+        if (!vehicle) {
+            return null
+        }
+        var id = String(vehicle.id)
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].vehicle && entries[i].vehicle === id) {
+                return entries[i]
+            }
+        }
+        // Connection fallback only for entries not tied to a vehicle number: several vehicles can share
+        // one connection, and another vehicle's video must never be shown under this vehicle's number
+        var names = vehicle.vehicleLinkManager ? vehicle.vehicleLinkManager.linkNames : []
+        for (var j = 0; j < entries.length; j++) {
+            if (!entries[j].vehicle && entries[j].link !== "" && names.indexOf(entries[j].link) >= 0) {
+                return entries[j]
+            }
+        }
+        return null
+    }
+
     function entryForLink(linkName) {
         if (linkName === "") {
             return ""
         }
         for (var i = 0; i < entries.length; i++) {
-            if (entries[i].link !== "" && entries[i].link === linkName) {
+            if (!entries[i].vehicle && entries[i].link !== "" && entries[i].link === linkName) {
                 return entries[i].name
             }
         }
         return ""
     }
 
-    on_LinkNameChanged: {
-        var name = entryForLink(_linkName)
+    function _autoSelect() {
+        var byVehicle = null
+        if (_vehicle) {
+            var id = String(_vehicle.id)
+            for (var i = 0; i < entries.length; i++) {
+                if (entries[i].vehicle && entries[i].vehicle === id) {
+                    byVehicle = entries[i]
+                    break
+                }
+            }
+        }
+        var name = byVehicle ? byVehicle.name : entryForLink(_linkName)
         if (name !== "") {
             apply(name)
         }
     }
+
+    on_LinkNameChanged: _autoSelect()
+    on_VehicleChanged:  _autoSelect()
 
     // First run: a stored ".../...?DeviceKey=xxxx" URL becomes the base URL plus a first entry
     function _importCurrentUrl() {

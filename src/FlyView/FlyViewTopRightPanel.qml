@@ -32,6 +32,8 @@ Rectangle {
     // AeroResearch: group actions (select all / arm / start …) folded by default; the vehicle list stays
     property bool  _actionsOpen:            false
     property real  maximumHeight
+    property bool  multiVideoOpen:          false
+    signal multiVideoToggled()
 
     QGCPalette { id: qgcPal }
 
@@ -82,6 +84,13 @@ Rectangle {
                 }
             }
 
+        }
+
+        QGCButton {
+            Layout.fillWidth:   true
+            text:               topRightPanel.multiVideoOpen ? qsTr("전체 영상 닫기") : qsTr("전체 영상 보기")
+            primary:            topRightPanel.multiVideoOpen
+            onClicked:          topRightPanel.multiVideoToggled()
         }
 
         QGCButton {
