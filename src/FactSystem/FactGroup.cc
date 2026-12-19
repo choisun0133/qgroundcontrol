@@ -1,6 +1,7 @@
 #include "FactGroup.h"
 
 #include <QtCore/QJsonArray>
+#include <QtQml/QQmlEngine>
 
 #include "QGCLoggingCategory.h"
 
@@ -124,6 +125,11 @@ void FactGroup::_addFact(Fact *fact, const QString &name)
     if (_nameToFactMetaDataMap.contains(name)) {
         fact->setMetaData(_nameToFactMetaDataMap[name], true /* setDefaultFromMetaData */);
     }
+    // Facts are often plain members of their owner (no QObject parent). getFact()/getFactGroup() are
+    // Q_INVOKABLE, and QML takes ownership of a parentless object returned from one: once the result is
+    // no longer referenced (e.g. after the active vehicle changes) the JS garbage collector deletes it,
+    // which frees a member object and crashes the app. The owner always manages their lifetime.
+    QQmlEngine::setObjectOwnership(fact, QQmlEngine::CppOwnership);
     _nameToFactMap[name] = fact;
     _factNames.append(name);
 
@@ -137,6 +143,7 @@ void FactGroup::_addFactGroup(FactGroup *factGroup, const QString &name)
         return;
     }
 
+    QQmlEngine::setObjectOwnership(factGroup, QQmlEngine::CppOwnership);   // see _addFact
     _nameToFactGroupMap[name] = factGroup;
 
     emit factGroupNamesChanged();

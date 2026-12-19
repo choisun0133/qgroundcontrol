@@ -6,6 +6,10 @@
 #include "Fact.h"
 #include "FactGroup.h"
 
+#include <QtCore/QPointer>
+#include <QtQml/QJSEngine>
+#include <QtQml/QQmlEngine>
+
 /// Testable subclass exposing protected members
 class TestableFactGroup : public FactGroup
 {
@@ -30,6 +34,30 @@ void FactGroupTest::_addFactAndLookup_test()
 
     QVERIFY(group.factExists(QStringLiteral("testFact")));
     QCOMPARE(group.getFact(QStringLiteral("testFact")), &fact);
+}
+
+void FactGroupTest::_qmlOwnership_test()
+{
+    // A parentless fact handed to JS through getFact() must not be deleted by the garbage collector
+    // (vehicle facts are often plain members, and deleting one crashed the app after a vehicle switch)
+    TestableFactGroup group;
+    QPointer<Fact> fact = new Fact(0, "looseFact", FactMetaData::valueTypeDouble);
+    group._addFact(fact, QStringLiteral("looseFact"));
+
+    {
+        QJSEngine engine;
+        QQmlEngine::setObjectOwnership(&group, QQmlEngine::CppOwnership);
+        engine.globalObject().setProperty(QStringLiteral("g"), engine.newQObject(&group));
+        const QJSValue result = engine.evaluate(QStringLiteral("(function() { g.getFact('looseFact'); return 1 })()"));
+        QVERIFY(!result.isError());
+        engine.collectGarbage();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    }
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    QVERIFY(!fact.isNull());
+    QCOMPARE(group.getFact(QStringLiteral("looseFact")), fact.data());
+    delete fact.data();
 }
 
 void FactGroupTest::_factExistsNonExistent_test()
