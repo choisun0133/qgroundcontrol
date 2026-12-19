@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 
 import QGroundControl
 import QGroundControl.Controls
@@ -12,6 +13,7 @@ Rectangle {
 
     property string prefix:             ""          // e.g. "업로드 대상: "
     property bool   compact:            false
+    property var    planMasterController: null  // Plan view: keeps each vehicle's plan separate when switching
 
     property var    _activeVehicle:     QGroundControl.multiVehicleManager.activeVehicle
     property var    _vehicles:          QGroundControl.multiVehicleManager.vehicles
@@ -45,6 +47,56 @@ Rectangle {
         }
     }
 
+    function _connected(vehicle) {
+        for (var i = 0; i < _vehicles.count; i++) {
+            if (_vehicles.get(i) === vehicle) {
+                return true
+            }
+        }
+        return false
+    }
+
+    function _setActive(vehicle) {
+        if (vehicle && vehicle !== QGroundControl.multiVehicleManager.activeVehicle) {
+            QGroundControl.multiVehicleManager.activeVehicle = vehicle
+        }
+    }
+
+    // In the Plan view the editor holds one plan, for the active vehicle. Clear it before switching so the
+    // next vehicle's own mission is shown instead of carrying this plan over (which mixed routes up).
+    function switchTo(vehicle) {
+        if (!vehicle || vehicle === _activeVehicle) {
+            return
+        }
+        var pmc = planMasterController
+        if (!pmc || pmc.offline || !pmc.containsItems) {
+            _setActive(vehicle)
+            return
+        }
+        if (!pmc.dirtyForUpload && !pmc.dirtyForSave) {
+            // This plan is already on the current vehicle and saved
+            pmc.clearEditor()
+            _setActive(vehicle)
+            return
+        }
+        var fromId = _activeVehicle ? _activeVehicle.id : "-"
+        var msg = pmc.dirtyForUpload
+            ? qsTr("기체 %1에 아직 업로드하지 않은 경로가 있습니다.\n기체 %2(으)로 바꾸면 이 경로는 편집기에서 지워집니다. 바꿀까요?\n\n"
+                   + "경로를 지키려면 취소한 뒤 먼저 업로드하세요.").arg(fromId).arg(vehicle.id)
+            : qsTr("기체 %1의 경로는 업로드됐지만 파일로 저장하지 않았습니다.\n기체 %2(으)로 바꾸면 편집기에서 지워지고, 나중에 기체에서 다시 불러오면 "
+                   + "서베이·회랑 같은 패턴 설정은 일반 경유점으로만 돌아옵니다. 바꿀까요?\n\n패턴 설정을 지키려면 취소한 뒤 먼저 저장하세요.").arg(fromId).arg(vehicle.id)
+        QGroundControl.showMessageDialog(control, pmc.dirtyForUpload ? qsTr("업로드하지 않은 경로") : qsTr("저장하지 않은 경로"),
+            msg,
+            Dialog.Yes | Dialog.Cancel,
+            function() {
+                if (!control._connected(vehicle)) {
+                    return
+                }
+                pmc.clearEditor()
+                control._setActive(vehicle)
+            })
+    }
+
     MouseArea {
         anchors.fill:   parent
         enabled:        control._multipleVehicles
@@ -71,14 +123,19 @@ Rectangle {
                             required property var object
                             Layout.fillWidth:   true
                             Layout.minimumWidth: ScreenTools.defaultFontPixelWidth * 22
+                            // Connection(s) the vehicle is heard on: a vehicle on two connections (e.g. two relay
+                            // ports) gets its commands and missions sent on only one of them
+                            property var _links: object.vehicleLinkManager ? object.vehicleLinkManager.linkNames : []
                             text:       qsTr("기체 %1").arg(object.id) + (object === control._activeVehicle ? qsTr("  (현재)") : "")
+                                        + (_links.length > 0 ? "  ·  " + _links.join(", ") : "")
+                                        + (_links.length > 1 ? qsTr("  ⚠ 연결 %1개").arg(_links.length) : "")
                             primary:    object === control._activeVehicle
                             onClicked: {
-                                // Switch first: closing the drawer unloads this delegate's context
-                                if (object !== control._activeVehicle) {
-                                    QGroundControl.multiVehicleManager.activeVehicle = object
-                                }
+                                // Capture before closing: closing the drawer unloads this delegate's context
+                                var target = object
+                                var switcher = control
                                 mainWindow.closeIndicatorDrawer()
+                                switcher.switchTo(target)
                             }
                         }
                     }

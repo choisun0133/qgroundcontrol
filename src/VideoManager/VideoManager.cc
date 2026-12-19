@@ -1,4 +1,7 @@
 #include "VideoManager.h"
+
+#include <QtMultimedia/QMediaPlayer>
+#include <QtMultimedia/QPlaybackOptions>
 #include "AppSettings.h"
 #include "MavlinkCameraControlInterface.h"
 #include "MultiVehicleManager.h"
@@ -1093,4 +1096,16 @@ void VideoManager::startVideoDiagnostics()
         emit diagnosticsChanged();
         QGC::showAppMessage(tr("Video diagnostics saved: %1").arg(_diagnosticsPath));
     });
+}
+
+void VideoManager::aeroConfigureStreamPlayer(QObject *player, int networkTimeoutMs)
+{
+    QMediaPlayer *mediaPlayer = qobject_cast<QMediaPlayer*>(player);
+    if (!mediaPlayer || (networkTimeoutMs <= 0)) {
+        return;
+    }
+    QPlaybackOptions options = mediaPlayer->playbackOptions();
+    options.setPlaybackIntent(QPlaybackOptions::PlaybackIntent::LowLatencyStreaming);
+    options.setNetworkTimeout(std::chrono::milliseconds(networkTimeoutMs));
+    mediaPlayer->setPlaybackOptions(options);
 }
