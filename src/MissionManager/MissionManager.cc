@@ -33,6 +33,16 @@ QVariantList MissionManager::aeroPath() const
         if (!item) {
             continue;
         }
+        if (item->command() == MAV_CMD_NAV_RETURN_TO_LAUNCH) {
+            // Draw the return leg, as the selected vehicle's flight path does
+            const QGeoCoordinate home = _vehicle ? _vehicle->homePosition() : QGeoCoordinate();
+            if (home.isValid()) {
+                path.append(QVariant::fromValue(QGeoCoordinate(home.latitude(), home.longitude())));
+            } else if (!path.isEmpty()) {
+                path.append(path.first());
+            }
+            continue;
+        }
         switch (item->command()) {
         case MAV_CMD_NAV_WAYPOINT:
         case MAV_CMD_NAV_LOITER_UNLIM:

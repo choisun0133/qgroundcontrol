@@ -73,16 +73,20 @@ Rectangle {
             _setActive(vehicle)
             return
         }
-        if (!pmc.dirtyForUpload) {
-            // This plan is already on the current vehicle
+        if (!pmc.dirtyForUpload && !pmc.dirtyForSave) {
+            // This plan is already on the current vehicle and saved
             pmc.clearEditor()
             _setActive(vehicle)
             return
         }
         var fromId = _activeVehicle ? _activeVehicle.id : "-"
-        QGroundControl.showMessageDialog(control, qsTr("업로드하지 않은 경로"),
-            qsTr("기체 %1에 아직 업로드하지 않은 경로가 있습니다.\n기체 %2(으)로 바꾸면 이 경로는 지워집니다. 바꿀까요?\n\n"
-                 + "경로를 지키려면 취소한 뒤 먼저 업로드하세요.").arg(fromId).arg(vehicle.id),
+        var msg = pmc.dirtyForUpload
+            ? qsTr("기체 %1에 아직 업로드하지 않은 경로가 있습니다.\n기체 %2(으)로 바꾸면 이 경로는 편집기에서 지워집니다. 바꿀까요?\n\n"
+                   + "경로를 지키려면 취소한 뒤 먼저 업로드하세요.").arg(fromId).arg(vehicle.id)
+            : qsTr("기체 %1의 경로는 업로드됐지만 파일로 저장하지 않았습니다.\n기체 %2(으)로 바꾸면 편집기에서 지워지고, 나중에 기체에서 다시 불러오면 "
+                   + "서베이·회랑 같은 패턴 설정은 일반 경유점으로만 돌아옵니다. 바꿀까요?\n\n패턴 설정을 지키려면 취소한 뒤 먼저 저장하세요.").arg(fromId).arg(vehicle.id)
+        QGroundControl.showMessageDialog(control, pmc.dirtyForUpload ? qsTr("업로드하지 않은 경로") : qsTr("저장하지 않은 경로"),
+            msg,
             Dialog.Yes | Dialog.Cancel,
             function() {
                 if (!control._connected(vehicle)) {
