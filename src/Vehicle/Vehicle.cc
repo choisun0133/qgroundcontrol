@@ -1,4 +1,9 @@
 #include "Vehicle.h"
+
+#include <QtCore/QJsonArray>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <QtCore/QSettings>
 #include "Actuators.h"
 #include "BatteryFactGroupListModel.h"
 #include "EscStatusFactGroupListModel.h"
@@ -3482,7 +3487,7 @@ void Vehicle::_errorMessageReceived(QString message)
     QString vehicleIdPrefix;
 
     if (MultiVehicleManager::instance()->vehicles()->count() > 1) {
-        vehicleIdPrefix = tr("Vehicle %1: ").arg(id());
+        vehicleIdPrefix = aeroName() + QStringLiteral(": ");
     }
     QGC::showCriticalVehicleMessage(vehicleIdPrefix + message);
 }
@@ -3589,3 +3594,63 @@ void Vehicle::setEventsMetadata(uint8_t compid, const QString &metadataJsonFileN
 }
 
 /*---------------------------------------------------------------------------*/
+
+/*---------------------------------------------------------------------------*/
+/*                       AeroResearch vehicle names                          */
+
+namespace {
+constexpr const char *kAeroNamesGroup = "AeroVehicleNames";
+}
+
+QString Vehicle::aeroCustomName() const
+{
+    QSettings settings;
+    settings.beginGroup(kAeroNamesGroup);
+    return settings.value(QString::number(_systemID)).toString().trimmed();
+}
+
+void Vehicle::setAeroCustomName(const QString &name)
+{
+    const QString cleaned = QString(name).remove(QLatin1Char('\n')).remove(QLatin1Char('\r')).trimmed().left(24);
+    QSettings settings;
+    settings.beginGroup(kAeroNamesGroup);
+    if (cleaned.isEmpty()) {
+        settings.remove(QString::number(_systemID));
+    } else {
+        settings.setValue(QString::number(_systemID), cleaned);
+    }
+    emit aeroNameChanged();
+}
+
+QString Vehicle::aeroNameForId(int systemId)
+{
+    QSettings settings;
+    settings.beginGroup(kAeroNamesGroup);
+    const QString custom = settings.value(QString::number(systemId)).toString().trimmed();
+    settings.endGroup();
+    if (!custom.isEmpty()) {
+        return custom;
+    }
+
+    // Name of the video source tied to this vehicle number (영상 소스 편집, stored by AeroVideoSources.qml)
+    settings.beginGroup(QStringLiteral("AeroVideoSources"));
+    const QJsonDocument doc = QJsonDocument::fromJson(settings.value(QStringLiteral("entriesJson")).toString().toUtf8());
+    settings.endGroup();
+    const QString idText = QString::number(systemId);
+    const QJsonArray entries = doc.array();
+    for (const QJsonValue &value : entries) {
+        const QJsonObject entry = value.toObject();
+        if (entry.value(QStringLiteral("vehicle")).toString() == idText) {
+            const QString name = entry.value(QStringLiteral("name")).toString().trimmed();
+            if (!name.isEmpty()) {
+                return name;
+            }
+        }
+    }
+    return tr("기체 %1").arg(systemId);
+}
+
+QString Vehicle::aeroName() const
+{
+    return aeroNameForId(_systemID);
+}

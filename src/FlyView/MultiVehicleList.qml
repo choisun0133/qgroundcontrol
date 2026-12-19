@@ -156,9 +156,12 @@ Item {
                     }
 
                     QGCLabel {
-                        text:                 _vehicle ? _vehicle.id : ""
-                        font.pointSize:       ScreenTools.largeFontPointSize
+                        // AeroResearch: the name set for the vehicle (or its video source name), not just the number
+                        text:                 _vehicle ? _vehicle.aeroName : ""
+                        font.pointSize:       _vehicle && _vehicle.aeroName.length > 4 ? ScreenTools.mediumFontPointSize : ScreenTools.largeFontPointSize
                         color:                qgcPal.text
+                        elide:                Text.ElideRight
+                        Layout.maximumWidth:  ScreenTools.defaultFontPixelWidth * 12
                         Layout.alignment:     Qt.AlignHCenter
                     }
 

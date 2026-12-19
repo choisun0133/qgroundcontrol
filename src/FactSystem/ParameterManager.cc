@@ -1367,9 +1367,9 @@ void ParameterManager::_checkInitialLoadComplete()
         _missingParameters = true;
         // AeroResearch: say what actually happens in the field (lossy LTE / relay links) instead of
         // the upstream firmware-upgrade advice
-        const QString errorMsg = tr("기체 %1의 설정값(파라미터) 일부를 받지 못했습니다. 통신이 약하거나 끊겨서 생기는 경우가 대부분입니다.\n"
+        const QString errorMsg = tr("%1의 설정값(파라미터) 일부를 받지 못했습니다. 통신이 약하거나 끊겨서 생기는 경우가 대부분입니다.\n"
                                     "비행 화면은 정상 동작하지만, 기체 설정·파라미터 화면 등 일부 기능이 빠질 수 있습니다. "
-                                    "통신이 좋은 곳에서 다시 연결하면 전부 받아 오고, 그 뒤로는 저장된 값을 사용합니다.").arg(_vehicle->id());
+                                    "통신이 좋은 곳에서 다시 연결하면 전부 받아 오고, 그 뒤로는 저장된 값을 사용합니다.").arg(_vehicle->aeroName());
         qCDebug(ParameterManagerLog) << errorMsg;
         QGC::showAppMessage(errorMsg);
         if (!QGC::runningUnitTests()) {

@@ -103,6 +103,11 @@ QtObject {
         }
         entries = out
         saved.entriesJson = JSON.stringify(out)
+        // Vehicle display names fall back to the video source name tied to the vehicle number
+        var vehicles = QGroundControl.multiVehicleManager.vehicles
+        for (var v = 0; v < vehicles.count; v++) {
+            vehicles.get(v).aeroNameRefresh()
+        }
         selected = newSelected !== "" ? newSelected : (indexOfName(selected) >= 0 ? selected : "")
     }
 

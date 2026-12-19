@@ -145,6 +145,10 @@ public:
     Q_ENUM(CheckList)
 
     Q_PROPERTY(int                  id                          READ id                                                             CONSTANT)
+    /// AeroResearch: display name: the name set for this system id, else the video source name tied to it, else "기체 N"
+    Q_PROPERTY(QString              aeroName                    READ aeroName                                                       NOTIFY aeroNameChanged)
+    /// AeroResearch: the name set by the operator for this system id ("" when none), stored on this device
+    Q_PROPERTY(QString              aeroCustomName              READ aeroCustomName                                                 NOTIFY aeroNameChanged)
     Q_PROPERTY(AutoPilotPlugin*     autopilotPlugin             MEMBER _autopilotPlugin                                             CONSTANT)
     Q_PROPERTY(QGeoCoordinate       coordinate                  READ coordinate                                                     NOTIFY coordinateChanged)
     Q_PROPERTY(QGeoCoordinate       homePosition                READ homePosition                                                   NOTIFY homePositionChanged)
@@ -437,6 +441,13 @@ public:
 
     // Property accesors
     int id() const{ return _systemID; }
+    QString aeroName() const;
+    QString aeroCustomName() const;
+    Q_INVOKABLE void setAeroCustomName(const QString &name);
+    /// Re-reads the names (call after the video sources changed)
+    Q_INVOKABLE void aeroNameRefresh() { emit aeroNameChanged(); }
+    /// Display name for a system id (also when no Vehicle object exists)
+    static QString aeroNameForId(int systemId);
     int compId() const{ return _compID; }
     MAV_AUTOPILOT firmwareType() const { return _firmwareType; }
     MAV_TYPE vehicleType() const { return _vehicleType; }
@@ -757,6 +768,7 @@ public slots:
     Q_INVOKABLE void sendGripperAction(GRIPPER_ACTIONS gripperOption);
 
 signals:
+    void aeroNameChanged                ();
     void coordinateChanged              (QGeoCoordinate coordinate);
     void mavlinkMessageReceived         (const mavlink_message_t& message);
     void homePositionChanged            (const QGeoCoordinate& homePosition);
