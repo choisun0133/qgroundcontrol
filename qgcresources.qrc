@@ -4,6 +4,7 @@
         <file alias="opensans-demibold">resources/fonts/OpenSans-Semibold.ttf</file>
         <file alias="NanumGothic-Regular">resources/fonts/NanumGothic-Regular.ttf</file>
         <file alias="NanumGothic-Bold">resources/fonts/NanumGothic-Bold.ttf</file>
+        <file alias="AeroSymbols">resources/fonts/AeroSymbols.ttf</file>
     </qresource>
     <qresource prefix="/res">
         <file alias="BingNoTileBytes.dat">resources/BingNoTileBytes.dat</file>

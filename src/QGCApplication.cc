@@ -8,6 +8,7 @@
 #include <QtCore/QMetaObject>
 #include <QtCore/QRegularExpression>
 #include <QtCore/private/qthread_p.h>
+#include <QtGui/QFont>
 #include <QtGui/QFontDatabase>
 #include <QtGui/QIcon>
 #include <QtQml/QQmlApplicationEngine>
@@ -260,6 +261,18 @@ void QGCApplication::init()
 
     if (QFontDatabase::addApplicationFont(":/fonts/opensans-demibold") < 0) {
         qCWarning(QGCApplicationLog) << "Could not load /fonts/opensans-demibold font";
+    }
+
+    // AeroResearch: arrows / shapes / check marks used in the UI (▾ ▸ ✕ ✓ ● ↑ …) are missing from the bundled
+    // fonts and Android does not fall back to a system font for them, so they showed as boxes. Register a
+    // small symbol font as the fallback for those characters.
+    if (QFontDatabase::addApplicationFont(":/fonts/AeroSymbols") < 0) {
+        qCWarning(QGCApplicationLog) << "Could not load /fonts/AeroSymbols font";
+    } else {
+        QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Common, QStringLiteral("AeroSymbols"));
+        for (const QString &family : { QStringLiteral("Open Sans"), QStringLiteral("NanumGothic"), QStringLiteral("NanumGothic Bold") }) {
+            QFont::insertSubstitution(family, QStringLiteral("AeroSymbols"));
+        }
     }
 
     if (_simpleBootTest) {
