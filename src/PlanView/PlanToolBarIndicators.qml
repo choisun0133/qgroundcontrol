@@ -31,8 +31,35 @@ RowLayout {
 
     readonly property real _margins: ScreenTools.defaultFontPixelWidth
 
+    // AeroResearch: the plan always goes to the active vehicle (top bar selector), not to vehicles
+    // checked in the multi-vehicle list. Show the target and, with several vehicles, confirm it first.
+    property var  _targetVehicle:       QGroundControl.multiVehicleManager.activeVehicle
+    property bool _multipleVehicles:    QGroundControl.multiVehicleManager.vehicles.count > 1
+
     function _uploadClicked() {
-        _planMasterController.upload()
+        if (!_targetVehicle) {
+            return
+        }
+        if (!_multipleVehicles) {
+            _planMasterController.upload()
+            return
+        }
+        var targetId = _targetVehicle.id
+        QGroundControl.showMessageDialog(root, qsTr("업로드 대상 확인"),
+            qsTr("이 경로를 기체 %1에만 업로드합니다.\n\n"
+                 + "다른 기체에 올리려면 취소한 뒤 상단의 기체 선택에서 기체를 바꾸세요. "
+                 + "다중 기체 목록의 선택(테두리)은 업로드 대상과 관계없습니다.").arg(targetId),
+            Dialog.Yes | Dialog.Cancel,
+            function() {
+                // The active vehicle may have changed while the dialog was open
+                var v = QGroundControl.multiVehicleManager.activeVehicle
+                if (!v || v.id !== targetId) {
+                    QGroundControl.showMessageDialog(root, qsTr("업로드 취소"),
+                        qsTr("확인하는 동안 선택된 기체가 바뀌어 업로드하지 않았습니다. 다시 눌러 주세요."))
+                    return
+                }
+                _planMasterController.upload()
+            })
     }
 
     function _downloadClicked() {
@@ -127,6 +154,28 @@ RowLayout {
         enabled: !_syncInProgress && _hasPlanItems
         primary: _saveDirty
         onClicked: { toolbarButtonClicked(); _saveButtonClicked() }
+    }
+
+    // Upload target: the active vehicle
+    Rectangle {
+        objectName:         "planToolbar_uploadTarget"
+        visible:            !_controllerOffline && _targetVehicle
+        Layout.alignment:   Qt.AlignVCenter
+        implicitWidth:      targetLabel.implicitWidth + ScreenTools.defaultFontPixelWidth * 1.5
+        implicitHeight:     targetLabel.implicitHeight + ScreenTools.defaultFontPixelHeight * 0.4
+        radius:             height / 2
+        color:              _multipleVehicles ? qgcPal.colorOrange : "transparent"
+        border.width:       1
+        border.color:       _multipleVehicles ? qgcPal.colorOrange : qgcPal.text
+
+        QGCLabel {
+            id:                 targetLabel
+            anchors.centerIn:   parent
+            text:               _targetVehicle ? (root.compact ? qsTr("기체 %1").arg(_targetVehicle.id)
+                                                               : qsTr("업로드 대상: 기체 %1").arg(_targetVehicle.id)) : ""
+            color:              _multipleVehicles ? "black" : qgcPal.text
+            font.bold:          true
+        }
     }
 
     QGCButton {
