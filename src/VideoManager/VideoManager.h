@@ -56,6 +56,10 @@ public:
     static VideoManager *instance();
 
     Q_INVOKABLE void grabImage(const QString &imageFile = QString());
+    /// AeroResearch: prepares a QML MediaPlayer (multi-vehicle video grid) for RTSP over mobile networks.
+    /// Sets a network timeout so FFmpeg falls back from UDP to TCP when RTP over UDP is blocked (LTE NAT);
+    /// without one the player waits forever. PlaybackOptions.networkTimeout can't be set from QML.
+    Q_INVOKABLE void aeroConfigureStreamPlayer(QObject *player, int networkTimeoutMs);
     Q_INVOKABLE void startRecording(const QString &videoFile = QString());
     Q_INVOKABLE void startVideo();
     Q_INVOKABLE void stopRecording();

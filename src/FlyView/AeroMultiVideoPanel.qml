@@ -84,12 +84,18 @@ Rectangle {
                 clip:           true
 
                 property bool _reloading: false
+                property bool _ready:     false     // player configured (timeout) before the first source
 
                 MediaPlayer {
                     id:             player
-                    source:         panel.visible && tile._url !== "" && !tile._reloading ? tile._url : ""
+                    source:         tile._ready && panel.visible && tile._url !== "" && !tile._reloading ? tile._url : ""
                     videoOutput:    output
-                    playbackOptions.playbackIntent: PlaybackOptions.LowLatencyStreaming
+                    // Network timeout (set in C++, not settable from QML): lets FFmpeg fall back from UDP to
+                    // TCP when RTP over UDP does not get through (LTE). Without it the tile waits forever.
+                    Component.onCompleted: {
+                        QGroundControl.videoManager.aeroConfigureStreamPlayer(player, 3000)
+                        tile._ready = true
+                    }
                     onSourceChanged: {
                         if (source.toString() !== "") {
                             play()
@@ -97,18 +103,37 @@ Rectangle {
                             stop()
                         }
                     }
+                    onErrorOccurred: reloadSoon.restart()
+                    onMediaStatusChanged: {
+                        if (mediaStatus === MediaPlayer.EndOfMedia || mediaStatus === MediaPlayer.InvalidMedia) {
+                            reloadSoon.restart()
+                        }
+                    }
                 }
 
-                // Streams drop on LTE. A failed RTSP load leaves the player without an engine, so reload the
-                // source (clear and set again) every few seconds until it plays.
+                function _reload() {
+                    tile._reloading = true
+                    Qt.callLater(function() { tile._reloading = false })
+                }
+
+                // After an error / end of stream: a failed RTSP load leaves the player without an engine, so
+                // reload the source (clear and set again)
                 Timer {
-                    interval:   6000
+                    id:         reloadSoon
+                    interval:   3000
+                    onTriggered: {
+                        if (panel.visible && tile._url !== "" && player.playbackState !== MediaPlayer.PlayingState) {
+                            tile._reload()
+                        }
+                    }
+                }
+
+                // Watchdog: still not playing long after the UDP->TCP fallback would have happened
+                Timer {
+                    interval:   20000
                     repeat:     true
                     running:    panel.visible && tile._url !== "" && player.playbackState !== MediaPlayer.PlayingState
-                    onTriggered: {
-                        tile._reloading = true
-                        Qt.callLater(function() { tile._reloading = false })
-                    }
+                    onTriggered: tile._reload()
                 }
 
                 VideoOutput {
