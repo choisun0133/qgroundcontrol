@@ -1,3 +1,4 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -32,6 +33,7 @@ Item {
     }
 
     property bool   _mainWindowIsMap:       mapControl.pipState.state === mapControl.pipState.fullState
+    property bool   _multiVideoWindowOpen:  false   // AeroResearch: video grid in its own window
     property bool   _isFullWindowItemDark:  _mainWindowIsMap ? mapControl.isSatelliteMap : true
     property var    _activeVehicle:         QGroundControl.multiVehicleManager.activeVehicle
     property var    _missionController:     _planController.missionController
@@ -131,6 +133,55 @@ Item {
             sourceComponent: Component {
                 AeroMultiVideoPanel {
                     onCloseRequested: widgetLayer.multiVideoOpen = false
+                    onDetachRequested: {
+                        widgetLayer.multiVideoOpen = false
+                        _root._multiVideoWindowOpen = true
+                    }
+                }
+            }
+        }
+
+        // AeroResearch: the video grid in its own window (e.g. on a second monitor); place and size are kept
+        Settings {
+            id:         mvWindowGeom
+            category:   "AeroMultiVideoWindow"
+            property int  wx:   80
+            property int  wy:   80
+            property int  ww:   1280
+            property int  wh:   760
+            property bool maximized: false
+        }
+
+        Loader {
+            active: _root._multiVideoWindowOpen
+            sourceComponent: Component {
+                Window {
+                    id:         mvWindow
+                    title:      qsTr("전체 영상")
+                    color:      "black"
+                    minimumWidth:   480
+                    minimumHeight:  300
+                    Component.onCompleted: {
+                        x = mvWindowGeom.wx; y = mvWindowGeom.wy; width = mvWindowGeom.ww; height = mvWindowGeom.wh
+                        if (mvWindowGeom.maximized) {
+                            showMaximized()
+                        } else {
+                            show()
+                        }
+                    }
+                    onClosing: {
+                        mvWindowGeom.maximized = (visibility === Window.Maximized)
+                        if (!mvWindowGeom.maximized) {
+                            mvWindowGeom.wx = x; mvWindowGeom.wy = y; mvWindowGeom.ww = width; mvWindowGeom.wh = height
+                        }
+                        _root._multiVideoWindowOpen = false
+                    }
+
+                    AeroMultiVideoPanel {
+                        anchors.fill:       parent
+                        windowMode:         true
+                        onCloseRequested:   mvWindow.close()
+                    }
                 }
             }
         }

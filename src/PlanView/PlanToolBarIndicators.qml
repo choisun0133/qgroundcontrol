@@ -52,12 +52,12 @@ RowLayout {
             return
         }
         var target      = _targetVehicle
-        var targetId    = target.id
+        var targetName  = target.aeroName + (target.aeroName.indexOf(String(target.id)) < 0 ? " (" + target.id + ")" : "")
         var changesAtAsk = _targetChanges
         QGroundControl.showMessageDialog(root, qsTr("업로드 대상 확인"),
-            qsTr("이 경로를 기체 %1에만 업로드합니다.\n\n"
+            qsTr("이 경로를 %1에만 업로드합니다.\n\n"
                  + "다른 기체에 올리려면 취소한 뒤 상단의 기체 선택에서 기체를 바꾸세요. "
-                 + "다중 기체 목록의 선택(테두리)은 업로드 대상과 관계없습니다.").arg(targetId),
+                 + "다중 기체 목록의 선택(테두리)은 업로드 대상과 관계없습니다.").arg(targetName),
             Dialog.Yes | Dialog.Cancel,
             function() {
                 // The active vehicle may have changed (or reconnected as a new object) while the dialog was open

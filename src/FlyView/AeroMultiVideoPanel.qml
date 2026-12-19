@@ -1,3 +1,4 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -9,10 +10,37 @@ import QGroundControl.Controls
 // AeroResearch: video of every connected vehicle in a grid. Each vehicle's stream comes from the saved
 // video source tied to it (vehicle number or connection, set in 영상 소스 편집). Tapping a tile makes
 // that vehicle the active one. Players only run while the panel is open (each stream costs LTE data).
-Rectangle {
-    id: panel
+// The window can be moved (drag the title bar) and resized (drag the bottom-right corner); its place and
+// size are kept as fractions of the free area, so they survive restarts and screen rotation.
+Item {
+    id: area
 
     signal closeRequested()
+    signal detachRequested()                // open in its own window (second monitor)
+
+    property bool windowMode: false         // true: fills its own window, not movable/resizable
+
+    Settings {
+        id:         geom
+        category:   "AeroMultiVideoPanel"
+        property real fx: 0
+        property real fy: 0
+        property real fw: 1
+        property real fh: 1
+    }
+
+    readonly property real _minW: Math.min(width,  ScreenTools.defaultFontPixelWidth * 40)
+    readonly property real _minH: Math.min(height, ScreenTools.defaultFontPixelHeight * 12)
+
+    function _clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
+
+    Rectangle {
+    id: panel
+
+    x:      area.windowMode ? 0 : area._clamp(geom.fx, 0, 1) * area.width
+    y:      area.windowMode ? 0 : area._clamp(geom.fy, 0, 1) * area.height
+    width:  area.windowMode ? area.width  : area._clamp(geom.fw * area.width,  area._minW, area.width  - x)
+    height: area.windowMode ? area.height : area._clamp(geom.fh * area.height, area._minH, area.height - y)
 
     property var    _vehicles:      QGroundControl.multiVehicleManager.vehicles
     property var    _activeVehicle: QGroundControl.multiVehicleManager.activeVehicle
@@ -26,6 +54,26 @@ Rectangle {
 
     // Swallow clicks so the map below does not get them
     MouseArea { anchors.fill: parent }
+
+    // Title bar: drag to move
+    MouseArea {
+        anchors.left:   parent.left
+        anchors.right:  parent.right
+        anchors.top:    parent.top
+        height:         header.height + panel._gap * 4
+        enabled:        !area.windowMode
+        cursorShape:    Qt.SizeAllCursor
+        property point _start
+        property real  _sx
+        property real  _sy
+        onPressed: (mouse) => { _start = mapToItem(area, mouse.x, mouse.y); _sx = panel.x; _sy = panel.y }
+        onPositionChanged: (mouse) => {
+            var p = mapToItem(area, mouse.x, mouse.y)
+            geom.fx = area._clamp(_sx + p.x - _start.x, 0, area.width  - panel.width)  / Math.max(1, area.width)
+            geom.fy = area._clamp(_sy + p.y - _start.y, 0, area.height - panel.height) / Math.max(1, area.height)
+        }
+        onDoubleClicked: { geom.fx = 0; geom.fy = 0; geom.fw = 1; geom.fh = 1 }   // back to full size
+    }
 
     RowLayout {
         id:                 header
@@ -46,8 +94,13 @@ Rectangle {
             font.pointSize: ScreenTools.smallFontPointSize
         }
         QGCButton {
-            text:       qsTr("닫기")
-            onClicked:  panel.closeRequested()
+            text:       qsTr("새 창으로")
+            visible:    !area.windowMode && !ScreenTools.isMobile
+            onClicked:  area.detachRequested()
+        }
+        QGCButton {
+            text:       area.windowMode ? qsTr("창 닫기") : qsTr("닫기")
+            onClicked:  area.closeRequested()
         }
     }
 
@@ -167,7 +220,7 @@ Rectangle {
                     QGCLabel {
                         id:                 idLabel
                         anchors.centerIn:   parent
-                        text:               qsTr("기체 %1").arg(tile.object.id) + (tile.object.armed ? qsTr(" · 시동") : "")
+                        text:               tile.object.aeroName + (tile.object.armed ? qsTr(" · 시동") : "")
                         color:              tile._isActive ? "black" : "white"
                         font.bold:          true
                     }
@@ -183,5 +236,40 @@ Rectangle {
                 }
             }
         }
+    }
+
+    // Bottom-right corner: drag to resize
+    Rectangle {
+        anchors.right:  parent.right
+        anchors.bottom: parent.bottom
+        width:          ScreenTools.defaultFontPixelHeight * 1.6
+        height:         width
+        color:          "transparent"
+        z:              10
+        visible:        !area.windowMode
+
+        QGCLabel {
+            anchors.right:      parent.right
+            anchors.bottom:     parent.bottom
+            anchors.margins:    2
+            text:               "◢"
+            color:              "#9BA1A6"
+        }
+
+        MouseArea {
+            anchors.fill:   parent
+            anchors.margins: -ScreenTools.defaultFontPixelHeight * 0.4     // easier to hit with a finger
+            cursorShape:    Qt.SizeFDiagCursor
+            property point _start
+            property real  _sw
+            property real  _sh
+            onPressed: (mouse) => { _start = mapToItem(area, mouse.x, mouse.y); _sw = panel.width; _sh = panel.height }
+            onPositionChanged: (mouse) => {
+                var p = mapToItem(area, mouse.x, mouse.y)
+                geom.fw = area._clamp(_sw + p.x - _start.x, area._minW, area.width  - panel.x) / Math.max(1, area.width)
+                geom.fh = area._clamp(_sh + p.y - _start.y, area._minH, area.height - panel.y) / Math.max(1, area.height)
+            }
+        }
+    }
     }
 }

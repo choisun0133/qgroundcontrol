@@ -103,6 +103,13 @@ QtObject {
         }
         entries = out
         saved.entriesJson = JSON.stringify(out)
+        // Vehicle display names fall back to the video source name tied to the vehicle number, read from
+        // the stored settings in C++: write them out now (Settings saves lazily) before asking for a refresh
+        saved.sync()
+        var vehicles = QGroundControl.multiVehicleManager.vehicles
+        for (var v = 0; v < vehicles.count; v++) {
+            vehicles.get(v).aeroNameRefresh()
+        }
         selected = newSelected !== "" ? newSelected : (indexOfName(selected) >= 0 ? selected : "")
     }
 

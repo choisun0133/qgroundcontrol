@@ -16,11 +16,11 @@ Item {
     function _ask(vehicle, linkName, expectedCount) {
         QGroundControl.showMessageDialog(control,
             qsTr("같은 번호의 기체가 또 연결됨"),
-            qsTr("기체 %1이(가) 새 연결 '%2'로도 들어왔습니다.\n\n"
+            qsTr("%1(번호 %3)이(가) 새 연결 '%2'로도 들어왔습니다.\n\n"
                  + "다른 기체라면 두 기체의 번호(sysid)가 같은 것입니다. 이대로 두면 두 기체의 정보가 섞이고 "
                  + "명령이 양쪽 기체로 갈 수 있습니다.\n\n"
                  + "예: 새 연결 끊기 (다른 기체 — 기체 sysid 또는 서버 슬롯 번호를 바꾸세요)\n"
-                 + "아니요: 유지 (같은 기체의 예비 연결, 예: 무선 모뎀 + LTE)").arg(vehicle.id).arg(linkName),
+                 + "아니요: 유지 (같은 기체의 예비 연결, 예: 무선 모뎀 + LTE)").arg(vehicle.aeroName).arg(linkName).arg(vehicle.id),
             Dialog.Yes | Dialog.No,
             function() {
                 // By the vehicle's own link list: auto-connected serial links have no saved configuration

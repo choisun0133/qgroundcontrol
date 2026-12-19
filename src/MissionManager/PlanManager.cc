@@ -472,8 +472,8 @@ void PlanManager::_handleMissionItem(const mavlink_message_t& message)
                                           && qAbs(existing->param7() - param7) < 0.01;
                 if (!(sameCommand && samePosition)) {
                     _sendError(VehicleAckError,
-                               tr("기체 %1의 임무를 받는 중 서로 다른 두 응답이 왔습니다. 두 대 이상의 기체(비행컨트롤러)가 같은 번호로 응답하고 있어 임무가 섞일 수 있으므로 불러오기를 중단했습니다. "
-                                  "기체별 시스템 ID(SYSID_THISMAV)와 중계 서버 연결을 확인하세요.").arg(_vehicle->id()));
+                               tr("%1의 임무를 받는 중 서로 다른 두 응답이 왔습니다. 두 대 이상의 기체(비행컨트롤러)가 같은 번호로 응답하고 있어 임무가 섞일 수 있으므로 불러오기를 중단했습니다. "
+                                  "기체별 시스템 ID(SYSID_THISMAV)와 중계 서버 연결을 확인하세요.").arg(_vehicle->aeroName()));
                     _finishTransaction(false);
                     return;
                 }

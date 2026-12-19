@@ -70,7 +70,7 @@ MapItemView {
                 QGCLabel {
                     id:                 tagLabel
                     anchors.centerIn:   parent
-                    text:               qsTr("기체 %1 임무").arg(group.object.id)
+                    text:               qsTr("%1 임무").arg(group.object.aeroName)
                     color:              "black"
                     font.pointSize:     ScreenTools.smallFontPointSize
                 }
