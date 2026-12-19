@@ -35,6 +35,12 @@ RowLayout {
     // checked in the multi-vehicle list. Show the target and, with several vehicles, confirm it first.
     property var  _targetVehicle:       QGroundControl.multiVehicleManager.activeVehicle
     property bool _multipleVehicles:    QGroundControl.multiVehicleManager.vehicles.count > 1
+    property int  _targetChanges:       0     // counts every active vehicle change (also A -> B -> A, reconnects)
+
+    Connections {
+        target: QGroundControl.multiVehicleManager
+        function onActiveVehicleChanged() { root._targetChanges++ }
+    }
 
     function _uploadClicked() {
         if (!_targetVehicle) {
@@ -44,16 +50,18 @@ RowLayout {
             _planMasterController.upload()
             return
         }
-        var targetId = _targetVehicle.id
+        var target      = _targetVehicle
+        var targetId    = target.id
+        var changesAtAsk = _targetChanges
         QGroundControl.showMessageDialog(root, qsTr("업로드 대상 확인"),
             qsTr("이 경로를 기체 %1에만 업로드합니다.\n\n"
                  + "다른 기체에 올리려면 취소한 뒤 상단의 기체 선택에서 기체를 바꾸세요. "
                  + "다중 기체 목록의 선택(테두리)은 업로드 대상과 관계없습니다.").arg(targetId),
             Dialog.Yes | Dialog.Cancel,
             function() {
-                // The active vehicle may have changed while the dialog was open
+                // The active vehicle may have changed (or reconnected as a new object) while the dialog was open
                 var v = QGroundControl.multiVehicleManager.activeVehicle
-                if (!v || v.id !== targetId) {
+                if (!v || v !== target || root._targetChanges !== changesAtAsk) {
                     QGroundControl.showMessageDialog(root, qsTr("업로드 취소"),
                         qsTr("확인하는 동안 선택된 기체가 바뀌어 업로드하지 않았습니다. 다시 눌러 주세요."))
                     return
