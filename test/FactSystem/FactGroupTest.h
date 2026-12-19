@@ -8,6 +8,7 @@ class FactGroupTest : public UnitTest
 
 private slots:
     void _addFactAndLookup_test();
+    void _qmlOwnership_test();
     void _factExistsNonExistent_test();
     void _getFactNonExistent_test();
     void _duplicateFact_test();
