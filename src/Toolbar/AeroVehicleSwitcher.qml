@@ -119,7 +119,12 @@ Rectangle {
                             required property var object
                             Layout.fillWidth:   true
                             Layout.minimumWidth: ScreenTools.defaultFontPixelWidth * 22
+                            // Connection(s) the vehicle is heard on: a vehicle on two connections (e.g. two relay
+                            // ports) gets its commands and missions sent on only one of them
+                            property var _links: object.vehicleLinkManager ? object.vehicleLinkManager.linkNames : []
                             text:       qsTr("기체 %1").arg(object.id) + (object === control._activeVehicle ? qsTr("  (현재)") : "")
+                                        + (_links.length > 0 ? "  ·  " + _links.join(", ") : "")
+                                        + (_links.length > 1 ? qsTr("  ⚠ 연결 %1개").arg(_links.length) : "")
                             primary:    object === control._activeVehicle
                             onClicked: {
                                 // Capture before closing: closing the drawer unloads this delegate's context

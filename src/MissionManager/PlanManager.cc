@@ -462,6 +462,24 @@ void PlanManager::_handleMissionItem(const mavlink_message_t& message)
 
         _missionItems.append(item);
     } else {
+        // AeroResearch: an item we already received arriving again with different content means two vehicles
+        // are answering as this system id (e.g. a relay sending one request to several flight controllers).
+        // The downloaded list would interleave both missions, so stop instead of showing a mixed mission.
+        for (const MissionItem* existing : std::as_const(_missionItems)) {
+            if (existing && existing->sequenceNumber() == seq) {
+                const bool sameCommand = existing->command() == command;
+                const bool samePosition = qAbs(existing->param5() - param5) < 1e-6 && qAbs(existing->param6() - param6) < 1e-6
+                                          && qAbs(existing->param7() - param7) < 0.01;
+                if (!(sameCommand && samePosition)) {
+                    _sendError(VehicleAckError,
+                               tr("기체 %1의 임무를 받는 중 서로 다른 두 응답이 왔습니다. 두 대 이상의 기체(비행컨트롤러)가 같은 번호로 응답하고 있어 임무가 섞일 수 있으므로 불러오기를 중단했습니다. "
+                                  "기체별 시스템 ID(SYSID_THISMAV)와 중계 서버 연결을 확인하세요.").arg(_vehicle->id()));
+                    _finishTransaction(false);
+                    return;
+                }
+                break;
+            }
+        }
         qCDebug(PlanManagerLog) << QStringLiteral("_handleMissionItem %1 mission item received item index which was not requested, disregrarding:").arg(_planTypeString()) << seq;
         // We have to put the ack timeout back since it was removed above
         _startAckTimeout(AckMissionItem);
