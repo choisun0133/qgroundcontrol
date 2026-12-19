@@ -22,6 +22,9 @@ Item {
     property var    totalToolInsets:        _totalToolInsets
     property var    mapControl
     property var    viewer3DCameraController
+    // AeroResearch: multi-vehicle video grid (shown by FlyView above the video window and overlays)
+    property bool   multiVideoOpen:         false
+    readonly property bool multiVideoAvailable: topRightPanel.visible
 
     property var    _activeVehicle:         QGroundControl.multiVehicleManager.activeVehicle
     property var    _planMasterController:  globals.planMasterControllerFlyView
@@ -36,7 +39,6 @@ Item {
     property real   _layoutMargin:          ScreenTools.defaultFontPixelWidth * 0.75
     property bool   _layoutSpacing:         ScreenTools.defaultFontPixelWidth
     property bool   _showSingleVehicleUI:   true
-    property bool   _multiVideoOpen:        false
 
     QGCToolInsets {
         id:                     _totalToolInsets
@@ -59,29 +61,12 @@ Item {
         anchors.top:            parent.top
         anchors.right:          parent.right
         maximumHeight:          parent.height - (bottomRightRowLayout.height + _margins * 4)
-        multiVideoOpen:         _root._multiVideoOpen
-        onMultiVideoToggled:    _root._multiVideoOpen = !_root._multiVideoOpen
+        multiVideoOpen:         _root.multiVideoOpen
+        onMultiVideoToggled:    _root.multiVideoOpen = !_root.multiVideoOpen
 
         property real topEdgeRightInset:    height + _layoutMargin
         property real rightEdgeTopInset:    width + _layoutMargin
         property real rightEdgeCenterInset: rightEdgeTopInset
-    }
-
-    // AeroResearch: every connected vehicle's video (opened from the multi-vehicle panel)
-    Loader {
-        id:                     multiVideoLoader
-        active:                 _root._multiVideoOpen && topRightPanel.visible && !QGroundControl.videoManager.fullScreen
-        anchors.fill:           parent
-        anchors.leftMargin:     toolStrip.width + _layoutMargin * 2
-        anchors.rightMargin:    topRightPanel.width + _layoutMargin * 2
-        anchors.topMargin:      _layoutMargin
-        anchors.bottomMargin:   _layoutMargin
-        z:                      QGroundControl.zOrderWidgets
-        sourceComponent: Component {
-            AeroMultiVideoPanel {
-                onCloseRequested: _root._multiVideoOpen = false
-            }
-        }
     }
 
     FlyViewTopRightColumnLayout {
