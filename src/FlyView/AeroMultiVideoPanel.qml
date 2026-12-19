@@ -16,6 +16,9 @@ Item {
     id: area
 
     signal closeRequested()
+    signal detachRequested()                // open in its own window (second monitor)
+
+    property bool windowMode: false         // true: fills its own window, not movable/resizable
 
     Settings {
         id:         geom
@@ -34,10 +37,10 @@ Item {
     Rectangle {
     id: panel
 
-    x:      area._clamp(geom.fx, 0, 1) * area.width
-    y:      area._clamp(geom.fy, 0, 1) * area.height
-    width:  area._clamp(geom.fw * area.width,  area._minW, area.width  - x)
-    height: area._clamp(geom.fh * area.height, area._minH, area.height - y)
+    x:      area.windowMode ? 0 : area._clamp(geom.fx, 0, 1) * area.width
+    y:      area.windowMode ? 0 : area._clamp(geom.fy, 0, 1) * area.height
+    width:  area.windowMode ? area.width  : area._clamp(geom.fw * area.width,  area._minW, area.width  - x)
+    height: area.windowMode ? area.height : area._clamp(geom.fh * area.height, area._minH, area.height - y)
 
     property var    _vehicles:      QGroundControl.multiVehicleManager.vehicles
     property var    _activeVehicle: QGroundControl.multiVehicleManager.activeVehicle
@@ -58,6 +61,7 @@ Item {
         anchors.right:  parent.right
         anchors.top:    parent.top
         height:         header.height + panel._gap * 4
+        enabled:        !area.windowMode
         cursorShape:    Qt.SizeAllCursor
         property point _start
         property real  _sx
@@ -90,7 +94,12 @@ Item {
             font.pointSize: ScreenTools.smallFontPointSize
         }
         QGCButton {
-            text:       qsTr("닫기")
+            text:       qsTr("새 창으로")
+            visible:    !area.windowMode && !ScreenTools.isMobile
+            onClicked:  area.detachRequested()
+        }
+        QGCButton {
+            text:       area.windowMode ? qsTr("창 닫기") : qsTr("닫기")
             onClicked:  area.closeRequested()
         }
     }
@@ -237,6 +246,7 @@ Item {
         height:         width
         color:          "transparent"
         z:              10
+        visible:        !area.windowMode
 
         QGCLabel {
             anchors.right:      parent.right
