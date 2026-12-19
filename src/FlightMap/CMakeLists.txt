@@ -11,6 +11,7 @@ qt_add_qml_module(FlightMapModule
     RESOURCE_PREFIX /qml
     QML_FILES
         MapItems/ADSBVehicleMapItem.qml
+        MapItems/AeroOtherVehicleMissions.qml
         MapItems/CameraTriggerIndicator.qml
         MapItems/CustomMapItems.qml
         MapItems/MapLineArrow.qml

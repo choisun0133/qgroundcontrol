@@ -20,6 +20,42 @@ MissionManager::MissionManager(Vehicle* vehicle)
     connect(this, &PlanManager::newMissionItemsAvailable, this, &MissionManager::_resetVehicleMissionTracking);
     connect(this, &PlanManager::sendComplete, this, &MissionManager::_resetVehicleMissionTracking);
     connect(this, &PlanManager::removeAllComplete, this, &MissionManager::_resetVehicleMissionTracking);
+
+    connect(this, &PlanManager::newMissionItemsAvailable, this, &MissionManager::aeroPathChanged);
+    connect(this, &PlanManager::sendComplete, this, &MissionManager::aeroPathChanged);
+    connect(this, &PlanManager::removeAllComplete, this, &MissionManager::aeroPathChanged);
+}
+
+QVariantList MissionManager::aeroPath() const
+{
+    QVariantList path;
+    for (const MissionItem* item : _missionItems) {
+        if (!item) {
+            continue;
+        }
+        switch (item->command()) {
+        case MAV_CMD_NAV_WAYPOINT:
+        case MAV_CMD_NAV_LOITER_UNLIM:
+        case MAV_CMD_NAV_LOITER_TURNS:
+        case MAV_CMD_NAV_LOITER_TIME:
+        case MAV_CMD_NAV_LAND:
+        case MAV_CMD_NAV_TAKEOFF:
+        case MAV_CMD_NAV_LOITER_TO_ALT:
+        case MAV_CMD_NAV_SPLINE_WAYPOINT:
+        case MAV_CMD_NAV_VTOL_TAKEOFF:
+        case MAV_CMD_NAV_VTOL_LAND:
+            break;
+        default:
+            continue;
+        }
+        const QGeoCoordinate coord = item->coordinate();
+        // Takeoff/land items often carry no position (0,0): they happen where the vehicle is
+        if (!coord.isValid() || (qFuzzyIsNull(coord.latitude()) && qFuzzyIsNull(coord.longitude()))) {
+            continue;
+        }
+        path.append(QVariant::fromValue(QGeoCoordinate(coord.latitude(), coord.longitude())));
+    }
+    return path;
 }
 
 MissionManager::~MissionManager()

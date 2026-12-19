@@ -172,6 +172,7 @@ RowLayout {
         Layout.alignment:   Qt.AlignVCenter
         prefix:             qsTr("업로드 대상: ")
         compact:            root.compact
+        planMasterController: root._planMasterController
     }
 
     QGCButton {

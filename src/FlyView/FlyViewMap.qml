@@ -356,11 +356,16 @@ FlightMap {
     Repeater {
         model: QGroundControl.multiVehicleManager.vehicles
 
+        // AeroResearch: only the selected vehicle's mission in full (its waypoints are clickable for the
+        // selected vehicle); the others are drawn grey by AeroOtherVehicleMissions below
         PlanMapItems {
             map:                    _root
-            largeMapView:           !pipMode
+            largeMapView:           !pipMode && _isActive
+            showLines:              _isActive
             planMasterController:   masterController
             vehicle:                _vehicle
+
+            property bool _isActive: _vehicle === QGroundControl.multiVehicleManager.activeVehicle
 
             property var _vehicle: object
 
@@ -369,6 +374,11 @@ FlightMap {
                 Component.onCompleted: startStaticActiveVehicle(object)
             }
         }
+    }
+
+    AeroOtherVehicleMissions {
+        map:        _root
+        visible:    !pipMode
     }
 
     // Allow custom builds to add map items

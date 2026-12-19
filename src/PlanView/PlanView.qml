@@ -576,6 +576,11 @@ Item {
                 }
             }
 
+            // AeroResearch: the other vehicles' missions in grey
+            AeroOtherVehicleMissions {
+                map: editorMap
+            }
+
             // Add the vehicles to the map
             MapItemView {
                 model: QGroundControl.multiVehicleManager.vehicles

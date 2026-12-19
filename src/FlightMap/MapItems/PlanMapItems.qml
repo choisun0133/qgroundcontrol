@@ -16,6 +16,7 @@ Item {
     property bool   largeMapView            ///< true: map takes up entire view, false: map is in small window
     property var    planMasterController    ///< Reference to PlanMasterController for vehicle
     property var    vehicle                 ///< Vehicle associated with these items
+    property bool   showLines:  true        ///< AeroResearch: false hides the mission lines (non-selected vehicles)
 
     property var    _map:                       map
     property var    _vehicle:                   vehicle
@@ -131,6 +132,7 @@ Item {
         _missionLineViewComponent = missionLineViewComponent.createObject(map)
         if (_missionLineViewComponent.status === Component.Error)
             console.log(_missionLineViewComponent.errorString())
+        _missionLineViewComponent.visible = Qt.binding(function() { return _root.showLines })
         map.addMapItemGroup(_missionLineViewComponent)
     }
 

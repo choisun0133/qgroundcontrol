@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QtCore/QElapsedTimer>
+#include <QtCore/QVariantList>
 #include <QtQmlIntegration/QtQmlIntegration>
 
 #include "PlanManager.h"
@@ -18,6 +19,9 @@ class MissionManager : public PlanManager
     Q_PROPERTY(bool vehicleMissionOutOfSync READ vehicleMissionOutOfSync NOTIFY vehicleMissionOutOfSyncChanged)
     /// Mission item count (excluding home) last reported by the vehicle in MISSION_CURRENT, -1 if unknown
     Q_PROPERTY(int vehicleMissionCount READ vehicleMissionCount NOTIFY vehicleMissionOutOfSyncChanged)
+    /// AeroResearch: flight path of the mission last synced with this vehicle (download or upload), as a list
+    /// of QGeoCoordinate for the navigation items that have a position. Used to show other vehicles' missions.
+    Q_PROPERTY(QVariantList aeroPath READ aeroPath NOTIFY aeroPathChanged)
 
 public:
     MissionManager(Vehicle* vehicle);
@@ -42,11 +46,14 @@ public:
 
     int vehicleMissionCount() const { return _vehicleMissionCount; }
 
+    QVariantList aeroPath() const;
+
     /// Hides the out-of-sync notice until the vehicle mission count changes again
     Q_INVOKABLE void dismissVehicleMissionChange();
 
 signals:
     void vehicleMissionOutOfSyncChanged();
+    void aeroPathChanged();
 
 private slots:
     void _mavlinkMessageReceived(const mavlink_message_t& message);

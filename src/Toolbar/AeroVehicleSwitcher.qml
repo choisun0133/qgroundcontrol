@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 
 import QGroundControl
 import QGroundControl.Controls
@@ -12,6 +13,7 @@ Rectangle {
 
     property string prefix:             ""          // e.g. "업로드 대상: "
     property bool   compact:            false
+    property var    planMasterController: null  // Plan view: keeps each vehicle's plan separate when switching
 
     property var    _activeVehicle:     QGroundControl.multiVehicleManager.activeVehicle
     property var    _vehicles:          QGroundControl.multiVehicleManager.vehicles
@@ -45,6 +47,52 @@ Rectangle {
         }
     }
 
+    function _connected(vehicle) {
+        for (var i = 0; i < _vehicles.count; i++) {
+            if (_vehicles.get(i) === vehicle) {
+                return true
+            }
+        }
+        return false
+    }
+
+    function _setActive(vehicle) {
+        if (vehicle && vehicle !== QGroundControl.multiVehicleManager.activeVehicle) {
+            QGroundControl.multiVehicleManager.activeVehicle = vehicle
+        }
+    }
+
+    // In the Plan view the editor holds one plan, for the active vehicle. Clear it before switching so the
+    // next vehicle's own mission is shown instead of carrying this plan over (which mixed routes up).
+    function switchTo(vehicle) {
+        if (!vehicle || vehicle === _activeVehicle) {
+            return
+        }
+        var pmc = planMasterController
+        if (!pmc || pmc.offline || !pmc.containsItems) {
+            _setActive(vehicle)
+            return
+        }
+        if (!pmc.dirtyForUpload) {
+            // This plan is already on the current vehicle
+            pmc.clearEditor()
+            _setActive(vehicle)
+            return
+        }
+        var fromId = _activeVehicle ? _activeVehicle.id : "-"
+        QGroundControl.showMessageDialog(control, qsTr("업로드하지 않은 경로"),
+            qsTr("기체 %1에 아직 업로드하지 않은 경로가 있습니다.\n기체 %2(으)로 바꾸면 이 경로는 지워집니다. 바꿀까요?\n\n"
+                 + "경로를 지키려면 취소한 뒤 먼저 업로드하세요.").arg(fromId).arg(vehicle.id),
+            Dialog.Yes | Dialog.Cancel,
+            function() {
+                if (!control._connected(vehicle)) {
+                    return
+                }
+                pmc.clearEditor()
+                control._setActive(vehicle)
+            })
+    }
+
     MouseArea {
         anchors.fill:   parent
         enabled:        control._multipleVehicles
@@ -74,11 +122,11 @@ Rectangle {
                             text:       qsTr("기체 %1").arg(object.id) + (object === control._activeVehicle ? qsTr("  (현재)") : "")
                             primary:    object === control._activeVehicle
                             onClicked: {
-                                // Switch first: closing the drawer unloads this delegate's context
-                                if (object !== control._activeVehicle) {
-                                    QGroundControl.multiVehicleManager.activeVehicle = object
-                                }
+                                // Capture before closing: closing the drawer unloads this delegate's context
+                                var target = object
+                                var switcher = control
                                 mainWindow.closeIndicatorDrawer()
+                                switcher.switchTo(target)
                             }
                         }
                     }
